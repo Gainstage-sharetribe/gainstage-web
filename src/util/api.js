@@ -151,3 +151,9 @@ export const createUserWithIdp = body => {
 export const deleteUserAccount = body => {
   return post('/api/delete-account', body);
 };
+
+// Adds the customer's review rating to the listing's aggregate rating, after the review is sent.
+// See `server/api/update-aggregate-rating.js`. Body: { transactionId }
+export const updateAggregateRating = body => {
+  return post('/api/update-aggregate-rating', body);
+};
