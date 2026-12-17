@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useHistory, useLocation } from 'react-router-dom';
 import classNames from 'classnames';
@@ -59,8 +59,16 @@ const FavoriteButton = props => {
   const location = useLocation();
   const routeConfiguration = useRouteConfiguration();
   const isLoggedIn = useSelector(state => !!state.user?.currentUser?.id);
-  const isFavorite = useSelector(state => isFavoriteSelector(state, listingId));
+  const isSaved = useSelector(state => isFavoriteSelector(state, listingId));
   const [isOpen, setIsOpen] = useState(false);
+
+  // Pages are rendered on the server without the current user, so every heart starts empty.
+  // Hydration keeps the server's attributes, so the saved state is shown once mounted.
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+  const isFavorite = isMounted && isSaved;
 
   const handleClick = e => {
     e.preventDefault();
@@ -84,7 +92,10 @@ const FavoriteButton = props => {
   );
 
   return (
-    <span className={classNames(css.root, className)}>
+    // Clicks inside the modal (rendered in a portal) bubble through React to the heart's
+    // parents, e.g. the listing photo that opens the image carousel: they stop here
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <span className={classNames(css.root, className)} onClick={e => e.stopPropagation()}>
       <button
         type="button"
         className={classNames(isIcon ? css.iconButton : css.pill, { [css.active]: isFavorite })}

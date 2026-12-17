@@ -23,6 +23,7 @@ const SectionHero = props => {
     onImageCarouselClose,
     onManageDisableScrolling,
     actionBar,
+    favoriteButton,
   } = props;
 
   const hasImages = listing.images && listing.images.length > 0;
@@ -57,6 +58,7 @@ const SectionHero = props => {
           {...(firstImage ? { fetchpriority: 'high' } : {})}
         />
         {viewPhotosButton}
+        {favoriteButton ? <div className={css.heroFavorite}>{favoriteButton}</div> : null}
       </div>
       <Modal
         id="ListingPage.imageCarousel"

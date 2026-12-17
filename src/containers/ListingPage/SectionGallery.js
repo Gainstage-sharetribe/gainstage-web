@@ -4,7 +4,7 @@ import ListingImageGallery from './ListingImageGallery/ListingImageGallery';
 import css from './ListingPage.module.css';
 
 const SectionGallery = props => {
-  const { listing, variantPrefix, aspectWidth, aspectHeight } = props;
+  const { listing, variantPrefix, aspectWidth, aspectHeight, favoriteButton } = props;
   const images = listing.images;
   const imageVariants = ['scaled-small', 'scaled-medium', 'scaled-large', 'scaled-xlarge'];
   // Thumb strip is currently <= 88px (css pixels).
@@ -18,6 +18,7 @@ const SectionGallery = props => {
         aspectWidth={aspectWidth}
         aspectHeight={aspectHeight}
       />
+      {favoriteButton ? <div className={css.galleryFavorite}>{favoriteButton}</div> : null}
     </section>
   );
 };

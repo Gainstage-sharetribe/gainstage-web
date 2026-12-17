@@ -244,6 +244,13 @@ export const ListingPageComponent = props => {
     />
   );
 
+  // The heart sits over the top right of the photos. Not on own listings: the server renders
+  // without the current user, so it shows once mounted, like the action bar.
+  const favoriteButton =
+    !mounted || isOwnListing ? null : (
+      <FavoriteButton listingId={listingId.uuid} listingTitle={title} variant="icon" />
+    );
+
   return (
     <Page
       title={schemaTitle}
@@ -278,6 +285,7 @@ export const ListingPageComponent = props => {
             handleViewPhotosClick={handleViewPhotosClick}
             onManageDisableScrolling={onManageDisableScrolling}
             actionBar={actionBar}
+            favoriteButton={favoriteButton}
           />
         ) : (
           <div className={css.actionBarContainerForNoListingImage}>{actionBar}</div>
@@ -301,7 +309,7 @@ export const ListingPageComponent = props => {
                 </H3>
               )}
             </div>
-            {!isOwnListing ? (
+            {mounted && !isOwnListing && !showListingImage ? (
               <div className={css.favoriteRow}>
                 <FavoriteButton listingId={listingId.uuid} listingTitle={title} variant="pill" />
               </div>

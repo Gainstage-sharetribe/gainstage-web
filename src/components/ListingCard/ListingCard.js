@@ -1,6 +1,6 @@
 // ⚠️ If you modify the styling of this component and you're using the SectionListings component in your marketplace (featured listings)
 // please reflect those changes in the calculateCarouselHeight function in SectionListing.js to avoid layout issues
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
@@ -27,17 +27,22 @@ import css from './ListingCard.module.css';
 const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 600 });
 
 /**
- * Whether the card shows the heart: over the photo, and never on the current user's own
- * listings.
+ * Whether the card shows the heart (top right, over the photo or the thumbnail): never on the
+ * current user's own listings. Pages are rendered on the server without the current user, so
+ * own listings are checked once mounted, to match the server's markup when hydrating.
  *
  * @param {Object} listing
- * @param {boolean} isWanted showFavorite and the photo is shown
+ * @param {boolean} isWanted showFavorite
  * @returns {boolean}
  */
 const useHasFavorite = (listing, isWanted) => {
   const currentUserId = useSelector(state => state.user?.currentUser?.id?.uuid);
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   const listingId = listing?.id?.uuid;
-  const isOwnListing = !!currentUserId && listing?.author?.id?.uuid === currentUserId;
+  const isOwnListing = isMounted && !!currentUserId && listing?.author?.id?.uuid === currentUserId;
   return isWanted && !!listingId && !isOwnListing;
 };
 
@@ -111,8 +116,8 @@ const ListingCardImage = props => {
  * @param {string?} props.renderSizes for img/srcset
  * @param {Function?} props.setActiveListing
  * @param {boolean?} props.showAuthorInfo
- * @param {boolean?} props.showFavorite show the heart over the listing image (default true;
- *   never on the current user's own listings)
+ * @param {boolean?} props.showFavorite show the heart over the image (default true; never on
+ *   the current user's own listings)
  * @returns {JSX.Element} listing card to be used in search result panel etc.
  */
 export const ListingCard = props => {
@@ -169,7 +174,7 @@ export const ListingCard = props => {
       }
     : null;
 
-  const hasFavorite = useHasFavorite(listing, showFavorite && showListingImage);
+  const hasFavorite = useHasFavorite(listing, showFavorite);
 
   const link = (
     <NamedLink

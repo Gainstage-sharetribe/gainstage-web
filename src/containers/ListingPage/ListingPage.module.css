@@ -855,3 +855,16 @@
     margin: 16px 0 24px 0;
   }
 }
+
+/* Heart over the top right of the photos */
+.galleryFavorite,
+.heroFavorite {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+
+.productGallery {
+  position: relative;
+}
