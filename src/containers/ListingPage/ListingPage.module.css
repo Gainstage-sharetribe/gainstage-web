@@ -845,3 +845,13 @@
     padding: 0;
   }
 }
+
+/* Save (heart) under the photos / title */
+.favoriteRow {
+  display: flex;
+  margin: 16px 24px 24px 24px;
+
+  @media (--viewportMedium) {
+    margin: 16px 0 24px 0;
+  }
+}

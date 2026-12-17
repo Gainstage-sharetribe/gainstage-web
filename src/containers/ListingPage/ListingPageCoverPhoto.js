@@ -22,6 +22,7 @@ import {
   Page,
   NamedLink,
   OrderPanel,
+  FavoriteButton,
   LayoutSingleColumn,
   FormattedText,
 } from '../../components';
@@ -300,6 +301,11 @@ export const ListingPageComponent = props => {
                 </H3>
               )}
             </div>
+            {!isOwnListing ? (
+              <div className={css.favoriteRow}>
+                <FavoriteButton listingId={listingId.uuid} listingTitle={title} variant="pill" />
+              </div>
+            ) : null}
             {showDescription && description ? (
               <FormattedText text={description} className={css.description} />
             ) : null}

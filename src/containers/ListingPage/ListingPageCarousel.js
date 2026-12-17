@@ -22,6 +22,7 @@ import {
   Page,
   NamedLink,
   OrderPanel,
+  FavoriteButton,
   LayoutSingleColumn,
   FormattedText,
 } from '../../components';
@@ -263,6 +264,11 @@ export const ListingPageComponent = props => {
                 aspectHeight={config.layout.listingImage.aspectHeight}
               />
             )}
+            {!isOwnListing ? (
+              <div className={css.favoriteRow}>
+                <FavoriteButton listingId={listingId.uuid} listingTitle={title} variant="pill" />
+              </div>
+            ) : null}
             <div
               className={showListingImage ? css.mobileHeading : css.noListingImageHeadingProduct}
             >

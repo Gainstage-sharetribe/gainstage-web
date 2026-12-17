@@ -127,3 +127,26 @@
   word-break: break-word;
   hyphens: auto;
 }
+
+/* Heart over the photo: the card is a wrapper with the link and the heart side by side */
+.favoriteWrapper {
+  position: relative;
+}
+
+.linkWithFavorite {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: inherit;
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.favorite {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}

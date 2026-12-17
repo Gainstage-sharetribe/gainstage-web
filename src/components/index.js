@@ -93,6 +93,8 @@ export { default as Menu } from './Menu/Menu';
 
 // Modal
 export { default as Modal } from './Modal/Modal';
+export { default as CollectionNameForm } from './CollectionNameForm/CollectionNameForm';
+export { default as FavoriteButton } from './FavoriteButton/FavoriteButton';
 export { default as ModalInMobile } from './ModalInMobile/ModalInMobile';
 
 // Fields (for Final Form)

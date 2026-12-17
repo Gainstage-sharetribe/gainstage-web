@@ -1,6 +1,7 @@
 // ⚠️ If you modify the styling of this component and you're using the SectionListings component in your marketplace (featured listings)
 // please reflect those changes in the calculateCarouselHeight function in SectionListing.js to avoid layout issues
 import React from 'react';
+import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 
 import { useConfiguration } from '../../context/configurationContext';
@@ -17,11 +18,28 @@ import {
   ListingCardThumbnail,
 } from '../../components';
 
+import FavoriteButton from '../FavoriteButton/FavoriteButton';
+
 import { getListingCardTranslations } from './ListingCard.helpers';
 
 import css from './ListingCard.module.css';
 
 const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 600 });
+
+/**
+ * Whether the card shows the heart: over the photo, and never on the current user's own
+ * listings.
+ *
+ * @param {Object} listing
+ * @param {boolean} isWanted showFavorite and the photo is shown
+ * @returns {boolean}
+ */
+const useHasFavorite = (listing, isWanted) => {
+  const currentUserId = useSelector(state => state.user?.currentUser?.id?.uuid);
+  const listingId = listing?.id?.uuid;
+  const isOwnListing = !!currentUserId && listing?.author?.id?.uuid === currentUserId;
+  return isWanted && !!listingId && !isOwnListing;
+};
 
 /**
  * ListingCardImage
@@ -93,6 +111,8 @@ const ListingCardImage = props => {
  * @param {string?} props.renderSizes for img/srcset
  * @param {Function?} props.setActiveListing
  * @param {boolean?} props.showAuthorInfo
+ * @param {boolean?} props.showFavorite show the heart over the listing image (default true;
+ *   never on the current user's own listings)
  * @returns {JSX.Element} listing card to be used in search result panel etc.
  */
 export const ListingCard = props => {
@@ -109,6 +129,7 @@ export const ListingCard = props => {
     setActiveListing,
     showAuthorInfo = true,
     lazyLoadImage = true,
+    showFavorite = true,
   } = props;
 
   const translations = getListingCardTranslations(listing, config, intl);
@@ -148,9 +169,11 @@ export const ListingCard = props => {
       }
     : null;
 
-  return (
+  const hasFavorite = useHasFavorite(listing, showFavorite && showListingImage);
+
+  const link = (
     <NamedLink
-      className={classes}
+      className={hasFavorite ? css.linkWithFavorite : classes}
       name="ListingPage"
       params={{ id, slug }}
       ariaLabel={cardAriaLabel}
@@ -197,6 +220,21 @@ export const ListingCard = props => {
         </div>
       </div>
     </NamedLink>
+  );
+
+  // The heart sits next to the link, not inside it: a click on it never opens the listing
+  return hasFavorite ? (
+    <div className={classNames(classes, css.favoriteWrapper)}>
+      {link}
+      <FavoriteButton
+        className={css.favorite}
+        listingId={id}
+        listingTitle={titlePlain}
+        variant="icon"
+      />
+    </div>
+  ) : (
+    link
   );
 };
 

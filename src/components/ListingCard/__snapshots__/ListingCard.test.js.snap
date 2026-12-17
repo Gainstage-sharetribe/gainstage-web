@@ -1,93 +1,157 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`ListingCard matches snapshot 1`] = `
-<a
-  aria-label="ListingCard.screenreader.label"
-  class="root"
-  href="/l/listing1-title/listing1"
+<div
+  class="root favoriteWrapper"
 >
-  <div
-    class="root aspectRatioWrapper"
+  <a
+    aria-label="ListingCard.screenreader.label"
+    class="linkWithFavorite"
+    href="/l/listing1-title/listing1"
   >
     <div
-      class="aspectPadding"
-      style="padding-bottom: 100%;"
+      class="root aspectRatioWrapper"
     >
       <div
-        class="aspectBox"
+        class="aspectPadding"
+        style="padding-bottom: 100%;"
       >
         <div
-          style="position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px;"
-        />
+          class="aspectBox"
+        >
+          <div
+            style="position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px;"
+          />
+        </div>
       </div>
     </div>
-  </div>
-  <div
-    class="info"
+    <div
+      class="info"
+    >
+      <div
+        class="price"
+        title="55"
+      >
+        ListingCard.price
+      </div>
+      <div
+        class="mainInfo"
+      >
+        <div
+          class="title"
+        >
+          listing1 title
+        </div>
+        <div
+          class="authorInfo"
+        >
+          ListingCard.author
+        </div>
+      </div>
+    </div>
+  </a>
+  <span
+    class="root favorite"
   >
-    <div
-      class="price"
-      title="55"
+    <button
+      aria-haspopup="dialog"
+      aria-label="FavoriteButton.save"
+      class="iconButton"
+      title="FavoriteButton.save"
+      type="button"
     >
-      ListingCard.price
-    </div>
-    <div
-      class="mainInfo"
-    >
-      <div
-        class="title"
+      <svg
+        aria-hidden="true"
+        class="icon"
+        fill="none"
+        height="20"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="20"
       >
-        listing1 title
-      </div>
-      <div
-        class="authorInfo"
-      >
-        ListingCard.author
-      </div>
-    </div>
-  </div>
-</a>
+        <path
+          d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+        />
+      </svg>
+    </button>
+  </span>
+</div>
 `;
 
 exports[`ListingCard matches snapshot without price 1`] = `
-<a
-  aria-label="listing1 title"
-  class="root"
-  href="/l/listing1-title/listing1"
+<div
+  class="root favoriteWrapper"
 >
-  <div
-    class="root aspectRatioWrapper"
+  <a
+    aria-label="listing1 title"
+    class="linkWithFavorite"
+    href="/l/listing1-title/listing1"
   >
     <div
-      class="aspectPadding"
-      style="padding-bottom: 100%;"
+      class="root aspectRatioWrapper"
     >
       <div
-        class="aspectBox"
+        class="aspectPadding"
+        style="padding-bottom: 100%;"
       >
         <div
-          style="position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px;"
-        />
+          class="aspectBox"
+        >
+          <div
+            style="position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px;"
+          />
+        </div>
       </div>
     </div>
-  </div>
-  <div
-    class="info"
-  >
     <div
-      class="mainInfo"
+      class="info"
     >
       <div
-        class="title"
+        class="mainInfo"
       >
-        listing1 title
-      </div>
-      <div
-        class="authorInfo"
-      >
-        ListingCard.author
+        <div
+          class="title"
+        >
+          listing1 title
+        </div>
+        <div
+          class="authorInfo"
+        >
+          ListingCard.author
+        </div>
       </div>
     </div>
-  </div>
-</a>
+  </a>
+  <span
+    class="root favorite"
+  >
+    <button
+      aria-haspopup="dialog"
+      aria-label="FavoriteButton.save"
+      class="iconButton"
+      title="FavoriteButton.save"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="icon"
+        fill="none"
+        height="20"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="20"
+      >
+        <path
+          d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+        />
+      </svg>
+    </button>
+  </span>
+</div>
 `;
