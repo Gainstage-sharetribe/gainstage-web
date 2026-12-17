@@ -1,5 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
+// Tiptap doesn't run in jsdom: the editor is a textarea in tests (see __mocks__)
+jest.mock('../../../../components/FieldRichTextEditor/RichTextEditor');
 
 import { pickCategoryFields } from '../../../../util/fieldHelpers';
 import { fakeIntl } from '../../../../util/testData';
@@ -105,8 +107,9 @@ describe('EditListingDetailsForm', () => {
     const title = 'EditListingDetailsForm.title';
     expect(screen.getByText(title)).toBeInTheDocument();
 
+    // The description editor is a loadable component
     const description = 'EditListingDetailsForm.description';
-    expect(screen.getByText(description)).toBeInTheDocument();
+    expect(await screen.findByText(description)).toBeInTheDocument();
 
     // Test that save button is disabled at first
     expect(screen.getByRole('button', { name: saveActionMsg })).toBeDisabled();

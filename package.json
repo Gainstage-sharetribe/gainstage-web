@@ -11,6 +11,10 @@
     "@reduxjs/toolkit": "2.13.0",
     "@sentry/browser": "11.8.0",
     "@sentry/node": "11.8.0",
+    "@tiptap/core": "3.31.3",
+    "@tiptap/pm": "3.31.3",
+    "@tiptap/react": "3.31.3",
+    "@tiptap/starter-kit": "3.31.3",
     "basic-auth": "^2.0.1",
     "body-parser": "^2.4.0",
     "classnames": "^2.5.1",
@@ -130,6 +134,7 @@
     "postcss-preset-env": "^11.6.1",
     "prettier": "^1.18.2",
     "prompts": "^2.4.2",
+    "react-doctor": "^0.9.23",
     "recursive-readdir": "^2.2.2",
     "resolve": "^1.22.12",
     "resolve-url-loader": "^5.0.0",
@@ -227,7 +232,8 @@
     "test-server": "jest --roots ./server --testMatch='**/server/**/*.test.js' --testEnvironment=node",
     "heroku-postbuild": "yarn run build",
     "postinstall": "patch-package",
-    "translate": "node scripts/translations.js"
+    "translate": "node scripts/translations.js",
+    "doctor": "react-doctor --verbose"
   },
   "browserslist": {
     "production": [

@@ -105,6 +105,7 @@ export { default as FieldSelect } from './FieldSelect/FieldSelect';
 export { default as FieldSelectPopup } from './FieldSelectPopup/FieldSelectPopup';
 export { default as FieldSelectTree } from './FieldSelectTree/FieldSelectTree';
 export { default as FieldTextInput } from './FieldTextInput/FieldTextInput';
+export { default as FormattedText } from './FormattedText/FormattedText';
 
 // Fields that use other Fields
 export { default as FieldBoolean } from './FieldBoolean/FieldBoolean';
@@ -116,6 +117,7 @@ export { default as LocationAutocompleteInput, FieldLocationAutocompleteInput } 
 export const FieldDateRangePicker = loadable(() => import(/* webpackChunkName: "FieldDateRangePicker" */ './DatePicker/FieldDateRangePicker/FieldDateRangePicker'));
 export const FieldSingleDatePicker = loadable(() => import(/* webpackChunkName: "FieldSingleDatePicker" */ './DatePicker/FieldSingleDatePicker/FieldSingleDatePicker'));
 export const FieldDateRangeController = loadable(() => import(/* webpackChunkName: "FieldDateRangeController" */ './DatePicker/FieldDateRangeController/FieldDateRangeController'));
+export const FieldRichTextEditor = loadable(() => import(/* webpackChunkName: "FieldRichTextEditor" */ './FieldRichTextEditor/FieldRichTextEditor'));
 
 // Tab navigation
 export { default as TabNav } from './TabNav/TabNav';

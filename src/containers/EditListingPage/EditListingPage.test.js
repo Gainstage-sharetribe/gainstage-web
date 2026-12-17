@@ -1,5 +1,7 @@
 import React, { act } from 'react';
 import '@testing-library/jest-dom';
+// Tiptap doesn't run in jsdom: the editor is a textarea in tests (see __mocks__)
+jest.mock('../../components/FieldRichTextEditor/RichTextEditor');
 
 // TopbarContainer uses @loadable/component, which triggers asynchronous state
 // updates (and thus React's act() warnings) in this test file. The Topbar is

@@ -4,6 +4,7 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 import classNames from 'classnames';
 
 // Utils
+import { stripFormatting } from '../../util/formattedText';
 import { FormattedMessage } from '../../util/reactIntl';
 import { LISTING_STATE_CLOSED, propTypes } from '../../util/types';
 import { OFFER, REQUEST } from '../../transactions/transaction';
@@ -22,7 +23,7 @@ import {
   NamedLink,
   OrderPanel,
   LayoutSingleColumn,
-  SectionText,
+  FormattedText,
 } from '../../components';
 
 // Related components and modules
@@ -141,6 +142,8 @@ export const ListingPageComponent = props => {
     noIndexMaybe,
     hasInvalidListingData,
   } = derivedData;
+  // The description without its formatting marks, for search engines and link previews
+  const plainDescription = stripFormatting(description);
 
   const topbar = <TopbarContainer />;
 
@@ -217,14 +220,14 @@ export const ListingPageComponent = props => {
       title={schemaTitle}
       scrollingDisabled={scrollingDisabled}
       author={authorDisplayName}
-      description={description}
+      description={plainDescription}
       facebookImages={facebookImages}
       twitterImages={twitterImages}
       {...noIndexMaybe}
       schema={{
         '@context': 'http://schema.org',
         '@type': 'Product',
-        description: description,
+        description: plainDescription,
         name: schemaTitle,
         image: schemaImages,
         offers: {
@@ -273,7 +276,9 @@ export const ListingPageComponent = props => {
                 </H3>
               )}
             </div>
-            {showDescription && <SectionText text={description} showAsIngress />}
+            {showDescription && description ? (
+              <FormattedText text={description} className={css.description} />
+            ) : null}
 
             <CustomListingFields
               publicData={publicData}

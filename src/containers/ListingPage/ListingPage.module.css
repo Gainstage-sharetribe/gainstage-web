@@ -835,3 +835,13 @@
   width: 100%;
   height: 100%;
 }
+
+/* The listing description (FormattedText) */
+.description {
+  padding: 0 24px;
+  margin-bottom: 24px;
+
+  @media (--viewportMedium) {
+    padding: 0;
+  }
+}
