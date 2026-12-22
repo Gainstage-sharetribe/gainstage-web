@@ -1611,5 +1611,7 @@
   "FavoritesPage.cancel": "Cancel",
   "FavoritesPage.deleteConfirm": "Delete collection",
   "TopbarDesktop.favoritesLink": "Favorites",
-  "TopbarMobileMenu.favoritesLink": "Favorites"
+  "TopbarMobileMenu.favoritesLink": "Favorites",
+  "ListingCard.ratingCount": "({count})",
+  "ListingCard.ratingLabel": "Rated {average} out of 5 from {count, plural, one {# review} other {# reviews}}"
 }

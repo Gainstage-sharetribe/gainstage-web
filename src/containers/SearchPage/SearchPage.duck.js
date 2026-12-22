@@ -449,6 +449,9 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'publicData.shippingEnabled',
         'publicData.priceVariationsEnabled',
         'publicData.priceVariants',
+        // Average rating on listing cards (kept up to date by the server from reviews)
+        'metadata.aggregateRating',
+        'metadata.numberOfRatings',
       ],
       'fields.user': ['profile.displayName', 'profile.abbreviatedName'],
       'fields.image': [

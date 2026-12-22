@@ -6,6 +6,50 @@ import { isBookingProcessAlias } from '../../transactions/transaction';
 import css from './ListingCard.module.css';
 
 const MIN_LENGTH_FOR_LONG_WORDS = 10;
+// The server stores the average rating × 100 in listing metadata (4.67 => 467)
+const RATING_MULTIPLIER = 100;
+
+/**
+ * Average rating of a listing from its reviews, kept in listing metadata by the server
+ * (aggregateRating: average × 100, numberOfRatings).
+ *
+ * @param {Object} listing - API entity: listing or ownListing
+ * @returns {{ average: number, count: number } | null} null when the listing has no ratings
+ */
+export const getListingRating = listing => {
+  const { aggregateRating, numberOfRatings } = listing?.attributes?.metadata || {};
+  const isValid =
+    Number.isInteger(numberOfRatings) &&
+    numberOfRatings > 0 &&
+    Number.isFinite(aggregateRating) &&
+    aggregateRating > 0;
+  if (!isValid) {
+    return null;
+  }
+  const average = Math.min(5, Math.max(1, aggregateRating / RATING_MULTIPLIER));
+  return { average, count: numberOfRatings };
+};
+
+const ratingData = (listing, intl) => {
+  const rating = getListingRating(listing);
+  if (!rating) {
+    return {};
+  }
+  const { average, count } = rating;
+  // One decimal, always shown: 4.0, 4.5
+  const ratingAverage = intl.formatNumber(average, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return {
+    ratingAverage,
+    ratingCount: intl.formatMessage({ id: 'ListingCard.ratingCount' }, { count }),
+    ratingLabel: intl.formatMessage(
+      { id: 'ListingCard.ratingLabel' },
+      { average: ratingAverage, count }
+    ),
+  };
+};
 
 const priceData = (price, currency, intl) => {
   if (price && price.currency === currency) {
@@ -41,6 +85,8 @@ const priceData = (price, currency, intl) => {
  *   - priceMessage: React nodes for the price block content (styled amount + per-unit)
  *   - cardAriaLabel: ready-to-use aria-label for the card link (listing title + plain price line when shown)
  *   - authorName: "ListingCard.author" string containing author's display name
+ *   - ratingAverage, ratingCount, ratingLabel: average rating ("4.5"), review count ("(2)")
+ *     and its spoken label; undefined when the listing has no ratings
  */
 export const getListingCardTranslations = (listing, config, intl) => {
   const { title = '', price, publicData } = listing?.attributes || {};
@@ -86,13 +132,17 @@ export const getListingCardTranslations = (listing, config, intl) => {
         )
       : '';
 
-  const cardAriaLabel =
+  const { ratingAverage, ratingCount, ratingLabel } = ratingData(listing, intl);
+
+  const titleAndPriceLabel =
     priceMessagePlain.length > 0
       ? intl.formatMessage(
           { id: 'ListingCard.screenreader.label' },
           { listingTitle: title, formattedPrice: priceMessagePlain }
         )
       : title;
+  // The link's label replaces its content for screen readers, so the rating goes in it too
+  const cardAriaLabel = ratingLabel ? `${titleAndPriceLabel}, ${ratingLabel}` : titleAndPriceLabel;
 
   return {
     titlePlain: title,
@@ -101,6 +151,9 @@ export const getListingCardTranslations = (listing, config, intl) => {
       longWordClass: css.longWord,
     }),
     authorName,
+    ratingAverage,
+    ratingCount,
+    ratingLabel,
     showPrice,
     priceTooltip,
     priceMessage,

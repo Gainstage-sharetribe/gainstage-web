@@ -150,3 +150,44 @@
   right: 10px;
   z-index: 2;
 }
+
+/* Author name and average rating share one line, so the card keeps its height */
+.authorInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.authorName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rating {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.ratingStar {
+  width: 12px;
+  height: 12px;
+}
+
+.ratingAverage {
+  font-weight: var(--fontWeightBold);
+}
+
+.ratingCount {
+  color: var(--colorGrey500);
+}
+
+.lightText .ratingCount {
+  color: inherit;
+}

@@ -19,12 +19,57 @@ import {
 } from '../../components';
 
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
+import IconReviewStar from '../IconReviewStar/IconReviewStar';
 
 import { getListingCardTranslations } from './ListingCard.helpers';
 
 import css from './ListingCard.module.css';
 
 const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 600 });
+
+/**
+ * Average rating and review count, e.g. "★ 4.5 (2)". Screen readers get it from the card
+ * link's label, so this is hidden from them.
+ *
+ * @param {Object} props
+ * @param {string} props.average formatted average, e.g. "4.5"
+ * @param {string} props.count formatted review count, e.g. "(2)"
+ * @param {string} props.label e.g. "Rated 4.5 out of 5 from 2 reviews" (tooltip)
+ * @returns {JSX.Element}
+ */
+const ListingCardRating = ({ average, count, label }) => (
+  <span className={css.rating} title={label} aria-hidden="true">
+    <IconReviewStar className={css.ratingStar} isFilled />
+    <span className={css.ratingAverage}>{average}</span>
+    <span className={css.ratingCount}>{count}</span>
+  </span>
+);
+
+/**
+ * The line under the title: author name and average rating. Nothing when neither is shown.
+ *
+ * @param {Object} props
+ * @param {string?} props.authorName
+ * @param {string?} props.ratingAverage
+ * @param {string?} props.ratingCount
+ * @param {string?} props.ratingLabel
+ * @param {boolean?} props.darkMode
+ * @returns {JSX.Element|null}
+ */
+const ListingCardAuthorRow = props => {
+  const { authorName, ratingAverage, ratingCount, ratingLabel, darkMode } = props;
+  if (!authorName && !ratingAverage) {
+    return null;
+  }
+  return (
+    <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
+      {authorName ? <span className={css.authorName}>{authorName}</span> : null}
+      {ratingAverage ? (
+        <ListingCardRating average={ratingAverage} count={ratingCount} label={ratingLabel} />
+      ) : null}
+    </div>
+  );
+};
 
 /**
  * Whether the card shows the heart (top right, over the photo or the thumbnail): never on the
@@ -146,6 +191,9 @@ export const ListingCard = props => {
     priceTooltip,
     priceMessage,
     authorName,
+    ratingAverage,
+    ratingCount,
+    ratingLabel,
   } = translations;
 
   const classes = classNames(rootClassName || css.root, className);
@@ -217,11 +265,13 @@ export const ListingCard = props => {
               {titleFormatted}
             </div>
           )}
-          {showAuthorInfo ? (
-            <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
-              {authorName}
-            </div>
-          ) : null}
+          <ListingCardAuthorRow
+            authorName={showAuthorInfo ? authorName : null}
+            ratingAverage={ratingAverage}
+            ratingCount={ratingCount}
+            ratingLabel={ratingLabel}
+            darkMode={darkMode}
+          />
         </div>
       </div>
     </NamedLink>

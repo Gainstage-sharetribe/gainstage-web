@@ -67,6 +67,9 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
           'publicData.shippingEnabled',
           'publicData.priceVariationsEnabled',
           'publicData.priceVariants',
+          // Average rating on listing cards (kept up to date by the server from reviews)
+          'metadata.aggregateRating',
+          'metadata.numberOfRatings',
         ],
         'fields.image': [
           'variants.listing-card',
