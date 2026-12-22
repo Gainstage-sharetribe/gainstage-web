@@ -2,6 +2,7 @@ import {
   pickUserFieldsData,
   initialValuesForUserFields,
   getPropsForCustomUserFieldInputs,
+  showFavoritesForUser,
 } from './userHelpers';
 
 import { fakeIntl } from './testData';
@@ -349,5 +350,27 @@ describe('userHelpers', () => {
       const filteredConfig2 = expectedUserFieldInput(2, ['c', 'd']).filter(filterFn);
       expect(inputConfig2).toEqual(filteredConfig2);
     });
+  });
+});
+
+describe('showFavoritesForUser', () => {
+  const config = {
+    user: {
+      userTypes: [
+        { userType: 'customer', roles: { customer: true, provider: false } },
+        { userType: 'provider', roles: { customer: false, provider: true } },
+      ],
+    },
+  };
+  const userOfType = userType => ({ attributes: { profile: { publicData: { userType } } } });
+
+  it('shows favorites to customers and logged-out visitors, not to providers', () => {
+    expect(showFavoritesForUser(config, userOfType('customer'))).toBe(true);
+    expect(showFavoritesForUser(config, null)).toBe(true);
+    expect(showFavoritesForUser(config, userOfType('provider'))).toBe(false);
+  });
+
+  it('shows favorites to users without a known user type', () => {
+    expect(showFavoritesForUser(config, userOfType(undefined))).toBe(true);
   });
 });

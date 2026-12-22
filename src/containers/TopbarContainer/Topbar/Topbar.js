@@ -27,7 +27,11 @@ import TopbarMobileMenu from './TopbarMobileMenu/TopbarMobileMenu';
 import TopbarDesktop from './TopbarDesktop/TopbarDesktop';
 
 import css from './Topbar.module.css';
-import { getCurrentUserTypeRoles, showCreateListingLinkForUser } from '../../../util/userHelpers';
+import {
+  getCurrentUserTypeRoles,
+  showCreateListingLinkForUser,
+  showFavoritesForUser,
+} from '../../../util/userHelpers';
 
 const MAX_MOBILE_SCREEN_WIDTH = 1024;
 
@@ -209,6 +213,7 @@ const TopbarComponent = props => {
   };
 
   const showCreateListingsLink = showCreateListingLinkForUser(config, currentUser);
+  const showFavoritesLink = showFavoritesForUser(config, currentUser);
   const { customer: isCustomer, provider: isProvider } = getCurrentUserTypeRoles(
     config,
     currentUser
@@ -256,6 +261,7 @@ const TopbarComponent = props => {
       currentPage={resolvedCurrentPage}
       customLinks={customLinks}
       showCreateListingsLink={showCreateListingsLink}
+      showFavoritesLink={showFavoritesLink}
       inboxTab={topbarInboxTab}
     />
   );
@@ -382,6 +388,7 @@ const TopbarComponent = props => {
           customLinks={customLinks}
           showSearchForm={showSearchForm}
           showCreateListingsLink={showCreateListingsLink}
+          showFavoritesLink={showFavoritesLink}
           inboxTab={topbarInboxTab}
         />
       </div>

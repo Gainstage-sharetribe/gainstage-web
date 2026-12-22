@@ -868,3 +868,8 @@
 .productGallery {
   position: relative;
 }
+
+/* The heart isn't shown to providers: no gap in its place */
+.favoriteRow:empty {
+  display: none;
+}

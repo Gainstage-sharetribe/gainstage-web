@@ -3,9 +3,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useHistory, useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 
+import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { pathByRouteName } from '../../util/routes';
+import { showFavoritesForUser } from '../../util/userHelpers';
 import {
   changeFavorites,
   clearFavoritesError,
@@ -41,6 +43,8 @@ const IconHeart = ({ filled }) => (
  *   it can also go into collections.
  * - Filled heart: opens "Save to collection" (change collections, or remove from favorites).
  *
+ * Not shown to user types without the customer role (providers).
+ *
  * The button sits outside the listing card's link, so clicking it never opens the listing.
  *
  * @component
@@ -49,7 +53,7 @@ const IconHeart = ({ filled }) => (
  * @param {string} props.listingTitle for the button's label
  * @param {'icon'|'pill'} [props.variant] icon: round button over a card photo; pill: listing page
  * @param {string?} props.className
- * @returns {JSX.Element}
+ * @returns {JSX.Element|null}
  */
 const FavoriteButton = props => {
   const { listingId, listingTitle, variant = 'icon', className } = props;
@@ -57,8 +61,10 @@ const FavoriteButton = props => {
   const dispatch = useDispatch();
   const history = useHistory();
   const location = useLocation();
+  const config = useConfiguration();
   const routeConfiguration = useRouteConfiguration();
   const isLoggedIn = useSelector(state => !!state.user?.currentUser?.id);
+  const isAllowed = useSelector(state => showFavoritesForUser(config, state.user?.currentUser));
   const isSaved = useSelector(state => isFavoriteSelector(state, listingId));
   const [isOpen, setIsOpen] = useState(false);
 
@@ -69,6 +75,10 @@ const FavoriteButton = props => {
     setIsMounted(true);
   }, []);
   const isFavorite = isMounted && isSaved;
+
+  if (isMounted && !isAllowed) {
+    return null;
+  }
 
   const handleClick = e => {
     e.preventDefault();

@@ -57,7 +57,14 @@ const InboxLink = ({ notificationCount, inboxTab }) => {
   );
 };
 
-const ProfileMenu = ({ currentPage, currentUser, onLogout, showManageListingsLink, intl }) => {
+const ProfileMenu = ({
+  currentPage,
+  currentUser,
+  onLogout,
+  showManageListingsLink,
+  showFavoritesLink,
+  intl,
+}) => {
   const currentPageClass = page => {
     const isAccountSettingsPage =
       page === 'AccountSettingsPage' && ACCOUNT_SETTINGS_PAGES.includes(currentPage);
@@ -86,15 +93,17 @@ const ProfileMenu = ({ currentPage, currentUser, onLogout, showManageListingsLin
             </NamedLink>
           </MenuItem>
         ) : null}
-        <MenuItem key="FavoritesPage">
-          <NamedLink
-            className={classNames(css.menuLink, currentPageClass('FavoritesPage'))}
-            name="FavoritesPage"
-          >
-            <span className={css.menuItemBorder} />
-            <FormattedMessage id="TopbarDesktop.favoritesLink" />
-          </NamedLink>
-        </MenuItem>
+        {showFavoritesLink ? (
+          <MenuItem key="FavoritesPage">
+            <NamedLink
+              className={classNames(css.menuLink, currentPageClass('FavoritesPage'))}
+              name="FavoritesPage"
+            >
+              <span className={css.menuItemBorder} />
+              <FormattedMessage id="TopbarDesktop.favoritesLink" />
+            </NamedLink>
+          </MenuItem>
+        ) : null}
         <MenuItem key="ProfileSettingsPage">
           <NamedLink
             className={classNames(css.menuLink, currentPageClass('ProfileSettingsPage'))}
@@ -142,6 +151,7 @@ const ProfileMenu = ({ currentPage, currentUser, onLogout, showManageListingsLin
  * @param {Object} props.config
  * @param {boolean} props.showSearchForm
  * @param {boolean} props.showCreateListingsLink
+ * @param {boolean} props.showFavoritesLink
  * @param {string} props.inboxTab
  * @returns {JSX.Element} search icon
  */
@@ -161,6 +171,7 @@ const TopbarDesktop = props => {
     initialSearchFormValues = {},
     showSearchForm,
     showCreateListingsLink,
+    showFavoritesLink,
     inboxTab,
   } = props;
   const [mounted, setMounted] = useState(false);
@@ -192,6 +203,7 @@ const TopbarDesktop = props => {
       currentUser={currentUser}
       onLogout={onLogout}
       showManageListingsLink={showCreateListingsLink}
+      showFavoritesLink={showFavoritesLink}
       intl={intl}
     />
   ) : null;

@@ -265,3 +265,14 @@ export const getCurrentUserTypeRoles = (config, currentUser) => {
     }
   );
 };
+
+/**
+ * Favorites are for customers: user types without the customer role (e.g. providers) don't get
+ * the heart, the menu links or the Favorites page. Logged-out visitors see the heart, which
+ * takes them to log in.
+ * @param {Object} config Marketplace configuration
+ * @param {Object?} currentUser API entity
+ * @returns {Boolean} true if favorites are shown to the user
+ */
+export const showFavoritesForUser = (config, currentUser) =>
+  !currentUser || !!getCurrentUserTypeRoles(config, currentUser).customer;

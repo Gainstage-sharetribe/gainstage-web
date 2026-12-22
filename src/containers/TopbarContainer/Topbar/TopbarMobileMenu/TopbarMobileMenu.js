@@ -69,6 +69,8 @@ const CustomLinkComponent = ({ linkConfig, currentPage }) => {
  * @param {number} props.notificationCount
  * @param {Array<Object>} props.customLinks Contains object like { group, text, type, href, route }
  * @param {Function} props.onLogout
+ * @param {boolean} props.showCreateListingsLink
+ * @param {boolean} props.showFavoritesLink
  * @returns {JSX.Element} search icon
  */
 const TopbarMobileMenu = props => {
@@ -81,6 +83,7 @@ const TopbarMobileMenu = props => {
     customLinks,
     onLogout,
     showCreateListingsLink,
+    showFavoritesLink,
   } = props;
 
   const user = ensureCurrentUser(currentUser);
@@ -162,6 +165,14 @@ const TopbarMobileMenu = props => {
     </li>
   ) : null;
 
+  const favoritesLinkMaybe = showFavoritesLink ? (
+    <li className={classNames(css.navigationLink, currentPageClass('FavoritesPage'))}>
+      <NamedLink name="FavoritesPage">
+        <FormattedMessage id="TopbarMobileMenu.favoritesLink" />
+      </NamedLink>
+    </li>
+  ) : null;
+
   return (
     <div className={css.root}>
       <AvatarLarge className={css.avatar} user={currentUser} />
@@ -181,11 +192,7 @@ const TopbarMobileMenu = props => {
             </NamedLink>
           </li>
           {manageListingsLinkMaybe}
-          <li className={classNames(css.navigationLink, currentPageClass('FavoritesPage'))}>
-            <NamedLink name="FavoritesPage">
-              <FormattedMessage id="TopbarMobileMenu.favoritesLink" />
-            </NamedLink>
-          </li>
+          {favoritesLinkMaybe}
           <li className={classNames(css.navigationLink, currentPageClass('ProfileSettingsPage'))}>
             <NamedLink name="ProfileSettingsPage">
               <FormattedMessage id="TopbarMobileMenu.profileSettingsLink" />

@@ -2,7 +2,11 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { Route } from 'react-router-dom';
 
-import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
+import {
+  getHostedConfiguration,
+  renderWithProviders as render,
+  testingLibrary,
+} from '../../util/testHelpers';
 import { changeFavorites } from '../../ducks/favorites.duck';
 
 import FavoriteButton from './FavoriteButton';
@@ -135,5 +139,23 @@ describe('FavoriteButton', () => {
       screen.queryByRole('button', { name: 'SaveToCollectionModal.newCollection' })
     ).not.toBeInTheDocument();
     expect(screen.getByText('SaveToCollectionModal.limitReached')).toBeInTheDocument();
+  });
+
+  it('is not shown to providers', () => {
+    const state = userState({ favorites: ['l1'] });
+    state.user.currentUser.attributes.profile.publicData = { userType: 'provider' };
+    const config = {
+      ...getHostedConfiguration(),
+      userTypes: {
+        userTypes: [
+          { id: 'provider', label: 'Provider', roles: { customer: false, provider: true } },
+        ],
+      },
+    };
+    render(<FavoriteButton listingId="l1" listingTitle="Mixing" />, {
+      initialState: state,
+      config,
+    });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

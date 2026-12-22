@@ -7,6 +7,7 @@ import { useConfiguration } from '../../context/configurationContext';
 import { useRouteConfiguration } from '../../context/routeConfigurationContext';
 import { FormattedMessage, useIntl } from '../../util/reactIntl';
 import { pathByRouteName } from '../../util/routes';
+import { showFavoritesForUser } from '../../util/userHelpers';
 import { COLLECTIONS_LIMIT, favoritesErrorValues, newCollectionId } from '../../util/favorites';
 import { makeGetListingsByIdSelector } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
@@ -381,7 +382,7 @@ const pageErrorCode = error => (error && !isFormChange(error.change) ? error.cod
  * @component
  * @returns {JSX.Element}
  */
-const FavoritesPage = () => {
+const FavoritesPageContent = () => {
   const intl = useIntl();
   const config = useConfiguration();
   const { collectionId } = useParams();
@@ -473,6 +474,18 @@ const FavoritesPage = () => {
       </LayoutSingleColumn>
     </Page>
   );
+};
+
+/**
+ * Favorites are for customers: other user types (providers) opening the link go to the
+ * landing page.
+ *
+ * @returns {JSX.Element}
+ */
+const FavoritesPage = () => {
+  const config = useConfiguration();
+  const isAllowed = useSelector(state => showFavoritesForUser(config, state.user?.currentUser));
+  return isAllowed ? <FavoritesPageContent /> : <NamedRedirect name="LandingPage" />;
 };
 
 export default FavoritesPage;
