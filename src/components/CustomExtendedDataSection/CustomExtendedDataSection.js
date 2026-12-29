@@ -21,6 +21,8 @@ import SectionYoutubeVideo from './SectionYoutubeVideo';
  *   - page is used to set translation key prefixes and component ids
  *   - pickExtendedDataFields is an entity-specific function that determines what data
  *     is selected to be picked from the entity's extended data
+ *   - hasFormattedTexts (boolean) shows the formatting of texts written in the rich text editor
+ *     (see util/formattedText.js), used for listings
  * @return A component that displays the existing extended data according to
  * the provided field configuration
  */
@@ -30,6 +32,7 @@ const CustomExtendedDataSection = props => {
     propsForCustomFields = [],
     idPrefix,
     pickExtendedDataFields,
+    hasFormattedTexts = false,
     className,
     rootClassName,
   } = props;
@@ -50,6 +53,7 @@ const CustomExtendedDataSection = props => {
         ) : schemaType === SCHEMA_TYPE_TEXT ? (
           <SectionText
             key={key}
+            isFormatted={hasFormattedTexts}
             className={className}
             rootClassName={rootClassName}
             {...fieldProps}

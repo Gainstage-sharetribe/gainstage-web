@@ -84,6 +84,7 @@ const CustomListingFields = props => {
       propsForCustomFields={propsForCustomFields}
       idPrefix="listingPage"
       pickExtendedDataFields={pickExtendedDataFields}
+      hasFormattedTexts
     />
   );
 };

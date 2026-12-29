@@ -1,6 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
-import { Heading } from '../../components';
+import { FormattedText, Heading } from '../../components';
 import { richText } from '../../util/richText';
 
 import css from './CustomExtendedDataSection.module.css';
@@ -15,6 +15,7 @@ const SectionText = props => {
     className,
     rootClassName,
     showAsIngress = false,
+    isFormatted = false,
   } = props;
   const textClass = showAsIngress ? css.ingress : css.text;
   const content = richText(text, {
@@ -33,7 +34,11 @@ const SectionText = props => {
           {heading}
         </Heading>
       ) : null}
-      <p className={textClass}>{content}</p>
+      {isFormatted ? (
+        <FormattedText text={text} className={css.formattedText} />
+      ) : (
+        <p className={textClass}>{content}</p>
+      )}
     </section>
   ) : null;
 };

@@ -20,7 +20,7 @@ The component handles six different schema types:
 | `long`            | `SectionDetails`      | Numeric values displayed as key-value pairs                |
 | `boolean`         | `SectionDetails`      | Yes/No values displayed as key-value pairs                 |
 | `multi-enum`      | `SectionMultiEnum`    | Multiple selection fields displayed with PropertyGroup     |
-| `text`            | `SectionText`         | Long-form text                                             |
+| `text`            | `SectionText`         | Long-form text (formatted if `hasFormattedTexts` is set)   |
 | `youtubeVideoUrl` | `SectionYoutubeVideo` | Embedded YouTube videos                                    |
 
 ## Extended Data Scopes

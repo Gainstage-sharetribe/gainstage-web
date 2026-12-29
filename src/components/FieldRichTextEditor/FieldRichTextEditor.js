@@ -54,7 +54,7 @@ const FieldRichTextEditorComponent = props => {
 
 /**
  * Final Form field with a rich text editor (headings, bold, italic, underline, links, lists) for
- * the listing description. The value is the text with marks (see util/formattedText.js). Heavy
+ * the listing description and the long text fields of listings. The value is the text with marks (see util/formattedText.js). Heavy
  * (Tiptap): exported as a loadable component in components/index.js.
  *
  * @component

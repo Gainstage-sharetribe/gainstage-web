@@ -68,6 +68,26 @@
   }
 }
 
+.formattedText {
+  composes: text;
+
+  /* Headings written in the text are never larger than the section's own title */
+  & h3,
+  & h4 {
+    font-size: 14px;
+    line-height: 24px;
+
+    @media (--viewportMedium) {
+      font-size: 16px;
+    }
+  }
+
+  & h4 {
+    font-weight: var(--fontWeightSemiBold);
+    color: var(--colorGrey700);
+  }
+}
+
 .longWord {
   word-break: break-word;
   hyphens: auto;

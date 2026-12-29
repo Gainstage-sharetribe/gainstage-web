@@ -1,7 +1,8 @@
 /**
- * Formatted texts of listings (the description): the editor of the listing form is rich
- * (headings, bold, italic, underline, links, lists), but the text is stored as plain text with
- * Markdown-like marks, so that keyword search, emails and Console show readable text:
+ * Formatted texts of listings (the description, and listing fields with schema type 'text'): the
+ * editor of the listing form is rich (headings, bold, italic, underline, links, lists), but the
+ * text is stored as plain text with Markdown-like marks, so that keyword search, emails and
+ * Console show readable text:
  *
  *   ## Heading, ### Subheading
  *   **bold**, _italic_, ++underline++, [link text](https://example.com)

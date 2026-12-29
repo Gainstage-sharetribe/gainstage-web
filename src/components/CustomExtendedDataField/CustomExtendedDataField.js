@@ -2,6 +2,7 @@ import React from 'react';
 
 // Import config and utils
 import { useIntl } from '../../util/reactIntl';
+import { hasFormattedContent } from '../../util/formattedText';
 import {
   SCHEMA_TYPE_ENUM,
   SCHEMA_TYPE_MULTI_ENUM,
@@ -18,7 +19,13 @@ import {
   validateYoutubeURL,
 } from '../../util/validators';
 // Import shared components
-import { FieldCheckboxGroup, FieldSelect, FieldTextInput, FieldBoolean } from '../../components';
+import {
+  FieldCheckboxGroup,
+  FieldSelect,
+  FieldTextInput,
+  FieldBoolean,
+  FieldRichTextEditor,
+} from '../../components';
 // Import modules from this directory
 import css from './CustomExtendedDataField.module.css';
 
@@ -112,27 +119,29 @@ const CustomFieldShortText = props => {
 };
 
 const CustomFieldText = props => {
-  const { name, fieldConfig, defaultRequiredMessage, formId, intl } = props;
+  const { name, fieldConfig, defaultRequiredMessage, formId, intl, richText } = props;
   const { placeholderMessage, isRequired, requiredMessage } = fieldConfig?.saveConfig || {};
-  const label = getLabel(fieldConfig);
-  const validateMaybe = isRequired
-    ? { validate: required(requiredMessage || defaultRequiredMessage) }
-    : {};
-  const placeholder =
-    placeholderMessage || intl.formatMessage({ id: 'CustomExtendedDataField.placeholderText' });
+  const requiredMsg = requiredMessage || defaultRequiredMessage;
+  const commonProps = {
+    className: css.customField,
+    id: formId ? `${formId}.${name}` : name,
+    name,
+    label: getLabel(fieldConfig),
+    helpText: fieldConfig?.helpText,
+    placeholder:
+      placeholderMessage || intl.formatMessage({ id: 'CustomExtendedDataField.placeholderText' }),
+  };
 
-  return (
-    <FieldTextInput
-      className={css.customField}
-      id={formId ? `${formId}.${name}` : name}
-      name={name}
-      type="textarea"
-      label={label}
-      helpText={fieldConfig?.helpText}
-      placeholder={placeholder}
-      {...validateMaybe}
-    />
-  );
+  if (richText) {
+    // Marks without any text (e.g. an empty list) don't count as content
+    const validateMaybe = isRequired
+      ? { validate: value => (hasFormattedContent(value) ? undefined : requiredMsg) }
+      : {};
+    return <FieldRichTextEditor {...commonProps} {...validateMaybe} />;
+  }
+
+  const validateMaybe = isRequired ? { validate: required(requiredMsg) } : {};
+  return <FieldTextInput {...commonProps} type="textarea" {...validateMaybe} />;
 };
 
 const CustomFieldLong = props => {
@@ -255,6 +264,8 @@ const CustomFieldYoutube = props => {
  *
  * @param {Object} props should contain fieldConfig that defines schemaType, enumOptions?, and
  * saveConfig for the field.
+ * @param {boolean} [props.richText] true gives fields with schema type 'text' the rich text editor
+ * (see util/formattedText.js). Use it only if the value is shown with FormattedText.
  */
 const CustomExtendedDataField = props => {
   const intl = useIntl();

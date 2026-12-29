@@ -270,6 +270,7 @@ const AddListingFields = props => {
               id: 'EditListingDetailsForm.defaultRequiredMessage',
             })}
             formId={formId}
+            richText
           />,
         ]
       : pickedFields;
