@@ -1,5 +1,6 @@
 import React from 'react';
 import ListingImageGallery from './ListingImageGallery/ListingImageGallery';
+import { getListingVideo } from '../../util/listingVideo';
 
 import css from './ListingPage.module.css';
 
@@ -17,6 +18,8 @@ const SectionGallery = props => {
         thumbnailVariants={thumbnailVariants}
         aspectWidth={aspectWidth}
         aspectHeight={aspectHeight}
+        video={getListingVideo(listing)}
+        title={listing.attributes?.title}
       />
       {favoriteButton ? <div className={css.galleryFavorite}>{favoriteButton}</div> : null}
     </section>

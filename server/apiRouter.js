@@ -17,6 +17,8 @@ const initiatePrivileged = require('./api/initiate-privileged');
 const transitionPrivileged = require('./api/transition-privileged');
 const deleteAccount = require('./api/delete-account');
 const updateAggregateRating = require('./api/update-aggregate-rating');
+const listingVideo = require('./api/listing-video');
+const middleware = require('./middleware');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -58,6 +60,21 @@ router.post('/initiate-privileged', initiatePrivileged);
 router.post('/transition-privileged', transitionPrivileged);
 router.post('/delete-account', deleteAccount);
 router.post('/update-aggregate-rating', updateAggregateRating);
+
+// Listing video (Mux). Only the listing's author can upload and delete its video.
+router.post(
+  '/listing-video/upload',
+  middleware.auth,
+  middleware.ownListing,
+  listingVideo.createUpload
+);
+router.get('/listing-video/upload-status', middleware.auth, listingVideo.getUploadStatus);
+router.post(
+  '/listing-video/delete',
+  middleware.auth,
+  middleware.ownListing,
+  listingVideo.deleteVideo
+);
 
 // Create user with identity provider (e.g. Facebook or Google)
 // This endpoint is called to create a new user after user has confirmed

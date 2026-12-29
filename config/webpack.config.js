@@ -298,7 +298,12 @@ module.exports = function(webpackEnv, target = 'web') {
           },
         }),
         // This is only used in production mode
-        new CssMinimizerPlugin(),
+        new CssMinimizerPlugin({
+          // The minimizer can't simplify some newer calc() values of the Video.js skin. It leaves
+          // them as they are, which is fine, but any warning fails the build when CI is set.
+          warningsFilter: (warning, file, source) =>
+            !(/postcss-calc/.test(warning) && /@videojs/.test(`${warning} ${source}`)),
+        }),
       ],
     },
     resolve: {

@@ -111,7 +111,10 @@ export class ModalComponent extends Component {
       // we need to set the focus inside Modal manually
       if (this.props.usePortal) {
         if (this.props.isOpen) {
-          this.refDiv.current.focus();
+          // preventScroll: the page isn't locked yet here, so plain focus() would scroll the
+          // window to the portal at the end of the document, and Page would save that position
+          // and jump there when the modal closes
+          this.refDiv.current.focus({ preventScroll: true });
           document.getElementById(PAGE_ROOT_ID)?.setAttribute('inert', '');
         } else {
           document.getElementById(PAGE_ROOT_ID)?.removeAttribute('inert');

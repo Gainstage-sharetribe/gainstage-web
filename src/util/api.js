@@ -157,3 +157,20 @@ export const deleteUserAccount = body => {
 export const updateAggregateRating = body => {
   return post('/api/update-aggregate-rating', body);
 };
+
+// Listing video (Mux)
+//
+// See `server/api/listing-video.js`. The browser uploads the file directly to Mux
+// with the returned upload URL. Only the listing's author can upload and delete its video.
+export const createListingVideoUpload = ({ listingId }) => {
+  return post('/api/listing-video/upload', { listingId });
+};
+
+export const getListingVideoUploadStatus = uploadId => {
+  const query = new URLSearchParams({ uploadId }).toString();
+  return request(`/api/listing-video/upload-status?${query}`, { method: methods.GET });
+};
+
+export const deleteListingVideo = ({ assetId, listingId }) => {
+  return post('/api/listing-video/delete', { assetId, listingId });
+};

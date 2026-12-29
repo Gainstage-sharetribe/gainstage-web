@@ -69,6 +69,75 @@ exports[`EditListingPhotosForm matches snapshot 1`] = `
       </span>
     </p>
     <div
+      class="root"
+    >
+      <div
+        class="header"
+      >
+        <span
+          class="title"
+        >
+          <span>
+            ListingVideoField.title
+          </span>
+        </span>
+        <span
+          class="optional"
+        >
+          <span>
+            ListingVideoField.optional
+          </span>
+        </span>
+      </div>
+      <input
+        accept="video/*"
+        class="fileInput"
+        id="video-file"
+        type="file"
+      />
+      <div
+        class="tiles"
+      >
+        <div
+          class="tile"
+        >
+          <div
+            class="root"
+          >
+            <div
+              class="aspectPadding"
+              style="padding-bottom: 100%;"
+            >
+              <div
+                class="aspectBox"
+              >
+                <label
+                  aria-disabled="false"
+                  class="addVideo"
+                  for="video-file"
+                >
+                  <span
+                    class="addVideoText"
+                  >
+                    <span>
+                      ListingVideoField.chooseVideo
+                    </span>
+                  </span>
+                  <span
+                    class="videoTypes"
+                  >
+                    <span>
+                      ListingVideoField.videoTypes
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
       class="submitSection"
     >
       <button

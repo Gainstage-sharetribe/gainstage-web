@@ -133,6 +133,7 @@
   /*
    Reserve strip cell size before the image mounts (IntersectionObserver lazy load).
    */
+  position: relative;
   display: block;
   width: var(--listing-thumb-display-width, 88px);
   height: var(--listing-thumb-display-height, 88px);
@@ -150,6 +151,35 @@
   height: var(--listing-thumb-display-height, 88px);
   object-fit: cover;
   border-radius: var(--borderRadiusMedium);
+}
+
+.thumbPlayBadge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: var(--colorWhite);
+  pointer-events: none;
+
+  & svg {
+    width: 16px;
+    height: 16px;
+    margin-left: 2px;
+  }
+}
+
+/* Keep the gallery controls off the video player's control bar */
+.videoPlaying .navLeft,
+.videoPlaying .navRight {
+  height: calc(100% - 64px);
+  top: 0;
 }
 
 .navLeft,

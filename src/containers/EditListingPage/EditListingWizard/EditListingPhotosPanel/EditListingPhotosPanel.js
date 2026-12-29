@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import classNames from 'classnames';
 
 // Import configs and util modules
 import { FormattedMessage } from '../../../../util/reactIntl';
 import { LISTING_STATE_DRAFT } from '../../../../util/types';
 import { getListingImageMaxCount } from '../../../../util/configHelpers';
+import { deleteListingVideo } from '../../../../util/api';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
@@ -14,8 +15,46 @@ import EditListingPhotosForm from './EditListingPhotosForm';
 import css from './EditListingPhotosPanel.module.css';
 
 const getInitialValues = params => {
-  const { images = [] } = params;
-  return { images };
+  const { images = [], listing } = params;
+  const video = listing?.attributes?.publicData?.video || null;
+  return { images, video };
+};
+
+// Listing video (Mux): { assetId, playbackId, aspectRatio, duration } or null
+const getVideoValue = video =>
+  video?.assetId && video?.playbackId
+    ? {
+        assetId: video.assetId,
+        playbackId: video.playbackId,
+        aspectRatio: video.aspectRatio || null,
+        duration: typeof video.duration === 'number' ? video.duration : null,
+      }
+    : null;
+
+// Delete videos that the listing no longer uses from Mux, once the listing is saved without them.
+const useDeleteUnusedVideos = listing => {
+  const pendingRef = useRef(null);
+  const listingId = listing?.id?.uuid;
+  const publicData = listing?.attributes?.publicData;
+  const savedAssetId = publicData?.video?.assetId || null;
+
+  useEffect(() => {
+    const pending = pendingRef.current;
+    if (!pending || !publicData || pending.listingId !== listingId) {
+      return;
+    }
+    if (savedAssetId === pending.newAssetId) {
+      pendingRef.current = null;
+      pending.unusedAssetIds.forEach(id =>
+        deleteListingVideo({ assetId: id, listingId }).catch(() => null)
+      );
+    }
+  }, [listingId, publicData, savedAssetId]);
+
+  return (assetIds, newAssetId) => {
+    const unusedAssetIds = [...new Set(assetIds.filter(id => id && id !== newAssetId))];
+    pendingRef.current = unusedAssetIds.length ? { listingId, unusedAssetIds, newAssetId } : null;
+  };
 };
 
 /**
@@ -60,7 +99,11 @@ const EditListingPhotosPanel = props => {
     allFilesUploadedAndVerified,
     filesTabParams,
     filesRequired,
+    onManageDisableScrolling,
   } = props;
+
+  const savedVideoAssetId = listing?.attributes?.publicData?.video?.assetId || null;
+  const setVideosToDeleteAfterSave = useDeleteUnusedVideos(listing);
 
   const rootClass = rootClassName || css.root;
   const classes = classNames(rootClass, className);
@@ -101,8 +144,13 @@ const EditListingPhotosPanel = props => {
         initialValues={getInitialValues(props)}
         onImageUpload={onImageUpload}
         onSubmit={values => {
-          const { addImage, ...updateValues } = values;
-          onSubmit(updateValues);
+          const { addImage, video, ...updateValues } = values;
+          const videoValue = getVideoValue(video);
+          setVideosToDeleteAfterSave([savedVideoAssetId], videoValue?.assetId || null);
+          onSubmit({
+            ...updateValues,
+            publicData: { video: videoValue },
+          });
         }}
         onRemoveImage={onRemoveImage}
         saveActionMsg={submitButtonText}
@@ -113,6 +161,9 @@ const EditListingPhotosPanel = props => {
         allFilesUploadedAndVerified={allFilesUploadedAndVerified}
         filesTabParams={filesTabParams}
         filesRequired={filesRequired}
+        listingId={listing?.id?.uuid}
+        savedVideoAssetId={savedVideoAssetId}
+        onManageDisableScrolling={onManageDisableScrolling}
       />
     </main>
   );

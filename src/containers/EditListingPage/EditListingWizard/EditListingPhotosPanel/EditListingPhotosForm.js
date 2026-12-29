@@ -19,6 +19,7 @@ import { Button, Form, AspectRatioWrapper, NamedLink } from '../../../../compone
 
 // Import modules from this directory
 import ListingImage from './ListingImage';
+import ListingVideoField from './ListingVideoField';
 import css from './EditListingPhotosForm.module.css';
 
 const ACCEPT_IMAGES = 'image/*';
@@ -232,6 +233,9 @@ const FieldListingImage = props => {
 export const EditListingPhotosForm = props => {
   const [state, setState] = useState({ imageUploadRequested: false });
   const [submittedImages, setSubmittedImages] = useState([]);
+  const [submittedVideoAssetId, setSubmittedVideoAssetId] = useState(null);
+  // True while a listing video is uploading or being processed by Mux
+  const [videoBusy, setVideoBusy] = useState(false);
 
   // Determins which image (by new index) and direction should get focus after an arrow move.
   const [focusRequest, setFocusRequest] = useState(null);
@@ -331,6 +335,9 @@ export const EditListingPhotosForm = props => {
           allFilesUploadedAndVerified,
           filesTabParams,
           filesRequired,
+          listingId,
+          savedVideoAssetId,
+          onManageDisableScrolling,
         } = formRenderProps;
 
         formApiRef.current = form;
@@ -351,7 +358,9 @@ export const EditListingPhotosForm = props => {
         const imageIdsFromPreviousSubmit = arrayOfImgIds(submittedImages);
         const imageArrayHasSameImages = isEqual(imageIdsFromProps, imageIdsFromPreviousSubmit);
         const submittedOnce = submittedImages.length > 0;
-        const pristineSinceLastSubmit = submittedOnce && imageArrayHasSameImages;
+        const videoAssetId = values.video?.assetId || null;
+        const pristineSinceLastSubmit =
+          submittedOnce && imageArrayHasSameImages && videoAssetId === submittedVideoAssetId;
 
         const submitReady = (updated && pristineSinceLastSubmit) || ready;
         const submitInProgress = updateInProgress;
@@ -360,6 +369,7 @@ export const EditListingPhotosForm = props => {
           disabled ||
           submitInProgress ||
           state.imageUploadRequested ||
+          videoBusy ||
           ready ||
           isOverImageLimit;
         const imagesError = touched.images && errors?.images && errors.images[ARRAY_ERROR];
@@ -371,6 +381,7 @@ export const EditListingPhotosForm = props => {
             className={classes}
             onSubmit={e => {
               setSubmittedImages(images);
+              setSubmittedVideoAssetId(videoAssetId);
               handleSubmit(e);
             }}
           >
@@ -494,6 +505,17 @@ export const EditListingPhotosForm = props => {
             <p className={css.tip}>
               <FormattedMessage id="EditListingPhotosForm.addImagesTip" />
             </p>
+
+            <ListingVideoField
+              name="video"
+              listingId={listingId}
+              savedAssetId={savedVideoAssetId}
+              disabled={disabled || submitInProgress}
+              onBusyChange={setVideoBusy}
+              aspectWidth={aspectWidth}
+              aspectHeight={aspectHeight}
+              onManageDisableScrolling={onManageDisableScrolling}
+            />
 
             <div className={css.submitSection}>
               <PublishListingError error={publishListingError} />

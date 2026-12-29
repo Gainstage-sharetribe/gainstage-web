@@ -127,3 +127,21 @@ export const LandscapeImages = {
   },
   group: 'images',
 };
+
+// Mux's public demo video (used in Mux docs)
+const demoVideo = {
+  playbackId: 'EcHgOK9coz5K4rjSwOkoE7Y7O01201YMIC200RI6lNxnhs',
+  aspectRatio: '16:9',
+  duration: 249.9,
+};
+
+export const WithVideo = {
+  component: Gallery,
+  props: {
+    images: [imageLandscape, imagePortrait, imageSquare],
+    imageVariants,
+    video: demoVideo,
+    title: 'Example listing',
+  },
+  group: 'images',
+};

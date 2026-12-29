@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import ReactImageGallery from 'react-image-gallery';
 
 import { propTypes } from '../../../util/types';
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
+import { getMuxAnimatedGifUrl, parseVideoAspectRatio } from '../../../util/listingVideo';
 import {
   AspectRatioWrapper,
   Button,
@@ -11,6 +12,7 @@ import {
   IconArrowHead,
   ResponsiveImage,
 } from '../../../components';
+import ListingVideoPlayer from '../../../components/ListingVideoPlayer/ListingVideoPlayer';
 
 // Copied directly from
 // `node_modules/react-image-gallery/styles/image-gallery.css`. The
@@ -127,6 +129,47 @@ const getThumbnailDisplaySize = (aspectWidth, aspectHeight) => {
   return { width: Math.round((THUMBNAIL_MAX_SIDE * w) / h), height: THUMBNAIL_MAX_SIDE };
 };
 
+/**
+ * Strip thumbnail of the listing video: animated GIF from the start of the video.
+ */
+const VideoThumbnail = props => {
+  const { playbackId, alt, width, height } = props;
+  return (
+    <span className={css.thumbWrapper} style={{ width, height }}>
+      <img
+        className={css.thumb}
+        src={getMuxAnimatedGifUrl(playbackId, { width: width * 2 })}
+        alt={alt}
+        width={width}
+        height={height}
+        decoding="async"
+      />
+      <span className={css.thumbPlayBadge} aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+        </svg>
+      </span>
+    </span>
+  );
+};
+
+// Same limits as for images: the slide frame is between 2:1 and 4:3.
+const clampAspectRatio = (w, h) => {
+  const aspectRatio = w / h;
+  return aspectRatio >= MAX_LANDSCAPE_ASPECT_RATIO
+    ? { aspectWidth: 2, aspectHeight: 1 }
+    : aspectRatio <= MAX_PORTRAIT_ASPECT_RATIO
+    ? { aspectWidth: 4, aspectHeight: 3 }
+    : { aspectWidth: w, aspectHeight: h };
+};
+
+const getVideoAspectRatio = video => {
+  const parsed = parseVideoAspectRatio(video?.aspectRatio);
+  return parsed
+    ? clampAspectRatio(parsed.width, parsed.height)
+    : { aspectWidth: 16, aspectHeight: 9 };
+};
+
 const getFirstImageAspectRatio = (firstImage, scaledVariant) => {
   if (!firstImage) {
     return { aspectWidth: 1, aspectHeight: 1 };
@@ -161,10 +204,15 @@ const getFirstImageAspectRatio = (firstImage, scaledVariant) => {
  * @param {Array<string>} props.thumbnailVariants - The thumbnail variants
  * @param {number} [props.aspectWidth] - Hosted listing-image crop aspect width (for thumbnails)
  * @param {number} [props.aspectHeight] - Hosted listing-image crop aspect height (for thumbnails)
+ * @param {Object} [props.video] - Listing video (Mux): { playbackId, aspectRatio, duration }. Shown first.
+ * @param {string} [props.title] - Listing title
  * @returns {JSX.Element} listing image gallery component
  */
 const ListingImageGallery = props => {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const onVideoPlayingChange = useCallback(playing => setVideoPlaying(playing), []);
   const intl = useIntl();
   const {
     rootClassName,
@@ -174,10 +222,20 @@ const ListingImageGallery = props => {
     thumbnailVariants,
     aspectWidth: listingImageAspectWidth = 1,
     aspectHeight: listingImageAspectHeight = 1,
+    video: videoMaybe,
+    title,
   } = props;
+  const video = videoMaybe?.playbackId ? videoMaybe : null;
+  // The video is always the first slide
+  const isVideoSlideActive = !!video && currentIndex === 0;
   const thumbVariants = thumbnailVariants || imageVariants;
   // imageVariants are scaled variants (main slide uses natural image aspect, capped).
-  const { aspectWidth, aspectHeight } = getFirstImageAspectRatio(images?.[0], imageVariants[0]);
+  const { aspectWidth, aspectHeight } =
+    images?.length > 0
+      ? getFirstImageAspectRatio(images[0], imageVariants[0])
+      : video
+      ? getVideoAspectRatio(video)
+      : getFirstImageAspectRatio(null);
   const thumbDisplaySize = getThumbnailDisplaySize(
     listingImageAspectWidth,
     listingImageAspectHeight
@@ -195,9 +253,21 @@ const ListingImageGallery = props => {
     })
     .join('|');
   const thumbVariantsKey = thumbVariants.join(',');
+  const videoPlaybackId = video?.playbackId || null;
   const items = useMemo(
-    () =>
-      images.map((img, i) => {
+    () => [
+      ...(videoPlaybackId
+        ? [
+            {
+              original: '',
+              alt: intl.formatMessage({ id: 'ListingImageGallery.videoPosterAltText' }),
+              thumbAlt: intl.formatMessage({ id: 'ListingImageGallery.videoThumbnailAltText' }),
+              thumbnail: getMuxAnimatedGifUrl(videoPlaybackId),
+              video,
+            },
+          ]
+        : []),
+      ...images.map((img, i) => {
         const variants = img.attributes?.variants || {};
         // Library only mounts the thumb strip when `thumbnail` is truthy. Prefer the
         // configured thumb variants; fall back so a lean SSR payload still reserves strip height.
@@ -219,9 +289,10 @@ const ListingImageGallery = props => {
           image: img,
         };
       }),
-    // images / thumbVariants are read from the render that changed these keys.
+    ],
+    // images / thumbVariants / video are read from the render that changed these keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by gallery composition
-    [imagesKey, thumbVariantsKey, intl]
+    [imagesKey, thumbVariantsKey, videoPlaybackId, intl]
   );
   // Match ListingPage product layout: full bleed <768; 24px side padding until
   // two-column at 1024; then subtract 36px*2 padding + (312 order column + 48 gap).
@@ -232,8 +303,28 @@ const ListingImageGallery = props => {
         sizes:
           '(max-width: 767px) 100vw, (max-width: 1023px) calc(100vw - 48px), (max-width: 1127px) calc(100vw - 432px), 696px',
       };
-  const firstImageId = images[0]?.id?.uuid;
+  // The first slide is the LCP element: the video poster, or the first image.
+  const firstImageId = video ? null : images[0]?.id?.uuid;
   const renderItem = item => {
+    if (item.video) {
+      return (
+        <AspectRatioWrapper
+          width={aspectWidth || 1}
+          height={aspectHeight || 1}
+          className={isFullscreen ? css.itemWrapperFullscreen : css.itemWrapper}
+        >
+          <ListingVideoPlayer
+            video={item.video}
+            posterAlt={item.alt}
+            title={title}
+            isActive={isVideoSlideActive}
+            isLcp
+            sizes={imageSizesMaybe.sizes}
+            onPlayingChange={onVideoPlayingChange}
+          />
+        </AspectRatioWrapper>
+      );
+    }
     const isLcpImage = !!firstImageId && item.image?.id?.uuid === firstImageId;
     return (
       <AspectRatioWrapper
@@ -255,6 +346,16 @@ const ListingImageGallery = props => {
     );
   };
   const renderThumbInner = item => {
+    if (item.video) {
+      return (
+        <VideoThumbnail
+          playbackId={item.video.playbackId}
+          alt={item.thumbAlt}
+          width={thumbDisplaySize.width}
+          height={thumbDisplaySize.height}
+        />
+      );
+    }
     return (
       <LazyThumbnail
         image={item.image}
@@ -311,7 +412,7 @@ const ListingImageGallery = props => {
         </span>
         <IconClose rootClassName={css.closeIcon} />
       </Button>
-    ) : (
+    ) : isVideoSlideActive ? null : (
       <button className={css.openFullscreen} onClick={onClick}>
         <FormattedMessage
           id="ListingImageGallery.viewImagesButton"
@@ -325,7 +426,9 @@ const ListingImageGallery = props => {
     return <ResponsiveImage className={css.noImage} image={null} variants={[]} alt="" />;
   }
 
-  const classes = classNames(rootClassName || css.root, className);
+  const classes = classNames(rootClassName || css.root, className, {
+    [css.videoPlaying]: videoPlaying,
+  });
   // Explicit rendered thumb size (longer side ≤ 88px) for CSS layout reservation.
   const rootStyle = {
     '--listing-thumb-display-width': `${thumbDisplaySize.width}px`,
@@ -339,6 +442,9 @@ const ListingImageGallery = props => {
         renderItem={renderItem}
         renderThumbInner={renderThumbInner}
         onScreenChange={onScreenChange}
+        onSlide={setCurrentIndex}
+        // Swiping would fight with the video player's seek bar
+        disableSwipe={videoPlaying}
         renderLeftNav={renderLeftNav}
         renderRightNav={renderRightNav}
         renderFullscreenButton={renderFullscreenButton}

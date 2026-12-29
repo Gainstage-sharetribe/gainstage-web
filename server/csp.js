@@ -155,9 +155,17 @@ exports.csp = (reportUri, reportOnly) => {
   // const { imgSrc = [self] } = defaultDirectives;
   // const exampleImgSrc = imgSrc.concat('my-custom-domain.example.com');
 
+  // Listing video (Mux): direct uploads, HLS streams, GIF/poster images and Mux Data.
+  const { connectSrc = [self], imgSrc = [self] } = defaultDirectives;
+  const muxConnectSrc = ['*.mux.com', 'storage.googleapis.com', '*.litix.io'];
+
   const customDirectives = {
     // Example: Add custom directive override
     // imgSrc: exampleImgSrc,
+    connectSrc: connectSrc.concat(muxConnectSrc),
+    imgSrc: imgSrc.concat('image.mux.com'),
+    mediaSrc: [self, blob, '*.mux.com'],
+    workerSrc: [self, blob],
   };
 
   // ================ END CUSTOM CSP URLs ================ //

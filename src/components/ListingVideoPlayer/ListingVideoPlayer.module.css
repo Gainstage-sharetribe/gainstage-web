@@ -1,0 +1,22 @@
+.root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--colorBlack, #000);
+}
+
+.poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.player {
+  display: block;
+  width: 100%;
+  height: 100%;
+  --media-object-fit: contain;
+  --media-accent-color: var(--marketplaceColor);
+  --media-border-radius: 0;
+}

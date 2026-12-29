@@ -1613,5 +1613,22 @@
   "TopbarDesktop.favoritesLink": "Favorites",
   "TopbarMobileMenu.favoritesLink": "Favorites",
   "ListingCard.ratingCount": "({count})",
-  "ListingCard.ratingLabel": "Rated {average} out of 5 from {count, plural, one {# review} other {# reviews}}"
+  "ListingCard.ratingLabel": "Rated {average} out of 5 from {count, plural, one {# review} other {# reviews}}",
+  "ListingVideoField.title": "Video",
+  "ListingVideoField.optional": "Optional",
+  "ListingVideoField.chooseVideo": "+ Add a video",
+  "ListingVideoField.videoTypes": "MP4, MOV or WebM · up to 500 MB · shown first on the listing page",
+  "ListingVideoField.uploading": "Uploading video… {progress}%",
+  "ListingVideoField.processing": "Processing video… This can take a minute.",
+  "ListingVideoField.progressLabel": "Video upload progress",
+  "ListingVideoField.cancel": "Cancel",
+  "ListingVideoField.replace": "Replace video",
+  "ListingVideoField.remove": "Remove video",
+  "ListingVideoField.previewAlt": "Preview of the listing video",
+  "ListingVideoField.uploadFailed": "The video couldn't be uploaded. Please try again.",
+  "ListingVideoField.notAVideo": "Please choose a video file.",
+  "ListingVideoField.fileTooBig": "The video is too big. The maximum size is 500 MB.",
+  "ListingImageGallery.videoPosterAltText": "Listing video",
+  "ListingImageGallery.videoThumbnailAltText": "Listing video thumbnail",
+  "ListingVideoField.playVideo": "Play video"
 }
