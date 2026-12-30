@@ -92,12 +92,15 @@ exports[`EditListingPhotosForm matches snapshot 1`] = `
       <input
         accept="video/*"
         class="fileInput"
-        id="video-file"
+        id="videos-file"
         type="file"
       />
       <div
         class="tiles"
       >
+        <div
+          class="sortableVideos"
+        />
         <div
           class="tile"
         >
@@ -114,7 +117,7 @@ exports[`EditListingPhotosForm matches snapshot 1`] = `
                 <label
                   aria-disabled="false"
                   class="addVideo"
-                  for="video-file"
+                  for="videos-file"
                 >
                   <span
                     class="addVideoText"

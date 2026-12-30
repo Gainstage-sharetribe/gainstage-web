@@ -130,7 +130,7 @@ const getThumbnailDisplaySize = (aspectWidth, aspectHeight) => {
 };
 
 /**
- * Strip thumbnail of the listing video: animated GIF from the start of the video.
+ * Strip thumbnail of a listing video: animated GIF from the start of the video.
  */
 const VideoThumbnail = props => {
   const { playbackId, alt, width, height } = props;
@@ -204,7 +204,8 @@ const getFirstImageAspectRatio = (firstImage, scaledVariant) => {
  * @param {Array<string>} props.thumbnailVariants - The thumbnail variants
  * @param {number} [props.aspectWidth] - Hosted listing-image crop aspect width (for thumbnails)
  * @param {number} [props.aspectHeight] - Hosted listing-image crop aspect height (for thumbnails)
- * @param {Object} [props.video] - Listing video (Mux): { playbackId, aspectRatio, duration }. Shown first.
+ * @param {Array<Object>} [props.videos] - Listing videos (Mux): [{ playbackId, aspectRatio, duration }]. Shown before the images.
+ * @param {boolean} [props.trackVideoViews] - False when plays shouldn't count as views in Mux (own listing)
  * @param {string} [props.title] - Listing title
  * @returns {JSX.Element} listing image gallery component
  */
@@ -222,19 +223,20 @@ const ListingImageGallery = props => {
     thumbnailVariants,
     aspectWidth: listingImageAspectWidth = 1,
     aspectHeight: listingImageAspectHeight = 1,
-    video: videoMaybe,
+    videos: videosMaybe,
+    trackVideoViews = true,
     title,
   } = props;
-  const video = videoMaybe?.playbackId ? videoMaybe : null;
-  // The video is always the first slide
-  const isVideoSlideActive = !!video && currentIndex === 0;
+  const videos = (videosMaybe || []).filter(video => !!video?.playbackId);
+  // Videos are the first slides
+  const isVideoSlideActive = currentIndex < videos.length;
   const thumbVariants = thumbnailVariants || imageVariants;
   // imageVariants are scaled variants (main slide uses natural image aspect, capped).
   const { aspectWidth, aspectHeight } =
     images?.length > 0
       ? getFirstImageAspectRatio(images[0], imageVariants[0])
-      : video
-      ? getVideoAspectRatio(video)
+      : videos.length > 0
+      ? getVideoAspectRatio(videos[0])
       : getFirstImageAspectRatio(null);
   const thumbDisplaySize = getThumbnailDisplaySize(
     listingImageAspectWidth,
@@ -253,20 +255,23 @@ const ListingImageGallery = props => {
     })
     .join('|');
   const thumbVariantsKey = thumbVariants.join(',');
-  const videoPlaybackId = video?.playbackId || null;
+  const videosKey = videos.map(video => video.playbackId).join(',');
   const items = useMemo(
     () => [
-      ...(videoPlaybackId
-        ? [
-            {
-              original: '',
-              alt: intl.formatMessage({ id: 'ListingImageGallery.videoPosterAltText' }),
-              thumbAlt: intl.formatMessage({ id: 'ListingImageGallery.videoThumbnailAltText' }),
-              thumbnail: getMuxAnimatedGifUrl(videoPlaybackId),
-              video,
-            },
-          ]
-        : []),
+      ...videos.map((video, i) => ({
+        original: '',
+        alt: intl.formatMessage(
+          { id: 'ListingImageGallery.videoPosterAltText' },
+          { index: i + 1, count: videos.length }
+        ),
+        thumbAlt: intl.formatMessage(
+          { id: 'ListingImageGallery.videoThumbnailAltText' },
+          { index: i + 1, count: videos.length }
+        ),
+        thumbnail: getMuxAnimatedGifUrl(video.playbackId),
+        video,
+        videoIndex: i,
+      })),
       ...images.map((img, i) => {
         const variants = img.attributes?.variants || {};
         // Library only mounts the thumb strip when `thumbnail` is truthy. Prefer the
@@ -290,9 +295,9 @@ const ListingImageGallery = props => {
         };
       }),
     ],
-    // images / thumbVariants / video are read from the render that changed these keys.
+    // images / thumbVariants / videos are read from the render that changed these keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by gallery composition
-    [imagesKey, thumbVariantsKey, videoPlaybackId, intl]
+    [imagesKey, thumbVariantsKey, videosKey, intl]
   );
   // Match ListingPage product layout: full bleed <768; 24px side padding until
   // two-column at 1024; then subtract 36px*2 padding + (312 order column + 48 gap).
@@ -303,8 +308,16 @@ const ListingImageGallery = props => {
         sizes:
           '(max-width: 767px) 100vw, (max-width: 1023px) calc(100vw - 48px), (max-width: 1127px) calc(100vw - 432px), 696px',
       };
-  // The first slide is the LCP element: the video poster, or the first image.
-  const firstImageId = video ? null : images[0]?.id?.uuid;
+  // The first slide is the LCP element: the poster of the first video, or the first image.
+  const firstImageId = videos.length > 0 ? null : images[0]?.id?.uuid;
+  // Several videos of a listing are told apart by their number (screen readers, Mux Data)
+  const getVideoTitle = videoIndex =>
+    title && videos.length > 1
+      ? intl.formatMessage(
+          { id: 'ListingImageGallery.videoTitle' },
+          { title, index: videoIndex + 1 }
+        )
+      : title;
   const renderItem = item => {
     if (item.video) {
       return (
@@ -316,9 +329,10 @@ const ListingImageGallery = props => {
           <ListingVideoPlayer
             video={item.video}
             posterAlt={item.alt}
-            title={title}
-            isActive={isVideoSlideActive}
-            isLcp
+            title={getVideoTitle(item.videoIndex)}
+            isActive={currentIndex === item.videoIndex}
+            isLcp={item.videoIndex === 0}
+            isTracked={trackVideoViews}
             sizes={imageSizesMaybe.sizes}
             onPlayingChange={onVideoPlayingChange}
           />
@@ -427,7 +441,7 @@ const ListingImageGallery = props => {
   }
 
   const classes = classNames(rootClassName || css.root, className, {
-    [css.videoPlaying]: videoPlaying,
+    [css.videoSlideActive]: isVideoSlideActive,
   });
   // Explicit rendered thumb size (longer side ≤ 88px) for CSS layout reservation.
   const rootStyle = {

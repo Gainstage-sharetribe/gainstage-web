@@ -867,6 +867,13 @@
 
 .productGallery {
   position: relative;
+
+  /* On narrow screens the video player has its cast and full screen buttons in the same corner as
+     the heart: they move to the left side of it. */
+  &:has(.galleryFavorite:not(:empty)) {
+    --videoCornerOffsetTop: 8px;
+    --videoCornerOffsetRight: 56px;
+  }
 }
 
 /* The heart isn't shown to providers: no gap in its place */

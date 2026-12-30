@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import loadable from '@loadable/component';
 import classNames from 'classnames';
 
@@ -42,7 +42,8 @@ const Poster = props => {
  * Listing video player (Video.js, with its own play button and controls). Used on the listing
  * page gallery and in the video modal of the edit listing page. The poster is an animated GIF.
  * Nothing plays before the play button is pressed, unless autoStart is set (the video modal,
- * which the user opened to watch the video). Playback pauses when isActive is false.
+ * which the user opened to watch the video). Playback pauses when isActive is false, and the player
+ * itself is loaded when isActive is true for the first time.
  *
  * @component
  * @param {Object} props
@@ -54,6 +55,7 @@ const Poster = props => {
  * @param {boolean} [props.isLcp] true if this is the first thing in the viewport
  * @param {string} [props.sizes] sizes for the poster image
  * @param {boolean} [props.autoStart] true starts playing right away
+ * @param {boolean} [props.isTracked] false doesn't count plays as views in Mux Data
  * @param {Function} [props.onPlayingChange] called with true when the video plays, false when not
  * @returns {JSX.Element}
  */
@@ -67,10 +69,17 @@ const ListingVideoPlayer = props => {
     isLcp = false,
     sizes,
     autoStart = false,
+    isTracked = true,
     onPlayingChange,
   } = props;
   const rootRef = useRef(null);
   const { playbackId } = video;
+
+  // Once loaded, the player stays: the video continues from where it was left
+  const [isPlayerNeeded, setIsPlayerNeeded] = useState(isActive);
+  if (isActive && !isPlayerNeeded) {
+    setIsPlayerNeeded(true);
+  }
 
   // Dragging a slider of the player must not swipe the gallery around it. The gallery listens to
   // native touch events, so React's stopPropagation would be too late.
@@ -85,18 +94,25 @@ const ListingVideoPlayer = props => {
     return () => TOUCH_EVENTS.forEach(type => root.removeEventListener(type, keepSliderTouches));
   }, []);
 
+  const poster = <Poster playbackId={playbackId} alt={posterAlt} sizes={sizes} isLcp={isLcp} />;
+
   return (
     <div className={classNames(css.root, className)} ref={rootRef}>
-      <MuxVideoPlayer
-        playbackId={playbackId}
-        poster={getMuxAnimatedGifUrl(playbackId, { width: 640 })}
-        posterAlt={posterAlt}
-        title={title}
-        isActive={isActive}
-        autoStart={autoStart}
-        onPlayingChange={onPlayingChange}
-        fallback={<Poster playbackId={playbackId} alt={posterAlt} sizes={sizes} isLcp={isLcp} />}
-      />
+      {isPlayerNeeded ? (
+        <MuxVideoPlayer
+          playbackId={playbackId}
+          poster={getMuxAnimatedGifUrl(playbackId, { width: 640 })}
+          posterAlt={posterAlt}
+          title={title}
+          isActive={isActive}
+          autoStart={autoStart}
+          isTracked={isTracked}
+          onPlayingChange={onPlayingChange}
+          fallback={poster}
+        />
+      ) : (
+        poster
+      )}
     </div>
   );
 };

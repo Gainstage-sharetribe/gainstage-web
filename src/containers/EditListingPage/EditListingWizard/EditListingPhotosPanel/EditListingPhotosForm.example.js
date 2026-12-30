@@ -41,8 +41,8 @@ export const WithVideo = {
   component: EditListingPhotosForm,
   props: {
     ...Empty.props,
-    initialValues: { country: 'US', images: [], video: demoVideo },
-    savedVideoAssetId: demoVideo.assetId,
+    initialValues: { country: 'US', images: [], videos: [demoVideo] },
+    savedVideoAssetIds: [demoVideo.assetId],
   },
   group: 'page:EditListingPage',
 };

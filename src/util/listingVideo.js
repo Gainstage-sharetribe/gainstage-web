@@ -1,12 +1,17 @@
 /**
- * Listing video is hosted on Mux and saved to listing's public data:
+ * Listing videos are hosted on Mux and saved to listing's public data, in the order they are shown:
  *
- * publicData.video: {
+ * publicData.listingVideos: [{
  *   assetId: 'Mux asset id',
  *   playbackId: 'Mux public playback id',
  *   aspectRatio: '16:9',
  *   duration: 12.3, // seconds
- * }
+ * }]
+ *
+ * (publicData.videos is a listing field for a YouTube link, it has nothing to do with these.)
+ *
+ * Listings saved when there was only one video have it in publicData.video. It's read as a list
+ * of one, and moves to listingVideos the next time the photos panel is saved.
  *
  * Videos use public playback ids, so the URLs below don't need signing.
  */
@@ -16,18 +21,22 @@ const MUX_IMAGE_BASE_URL = 'https://image.mux.com';
 // Mux animated GIFs can be at most 640px wide
 const MAX_GIF_WIDTH = 640;
 
+// How many videos a listing can have
+export const MAX_LISTING_VIDEOS = 3;
+
 // Biggest video file that can be uploaded (bytes)
 export const MAX_LISTING_VIDEO_FILE_SIZE = 500 * 1024 * 1024;
 
 /**
- * Get listing's video, if it has a playable one.
+ * Get listing's playable videos in the order they are shown.
  *
  * @param {Object} listing
- * @returns {Object|null} { assetId, playbackId, aspectRatio, duration }
+ * @returns {Array<Object>} [{ assetId, playbackId, aspectRatio, duration }]
  */
-export const getListingVideo = listing => {
-  const video = listing?.attributes?.publicData?.video;
-  return video?.playbackId ? video : null;
+export const getListingVideos = listing => {
+  const { listingVideos, video } = listing?.attributes?.publicData || {};
+  const videos = Array.isArray(listingVideos) ? listingVideos : [video];
+  return videos.filter(v => !!v?.playbackId).slice(0, MAX_LISTING_VIDEOS);
 };
 
 /**

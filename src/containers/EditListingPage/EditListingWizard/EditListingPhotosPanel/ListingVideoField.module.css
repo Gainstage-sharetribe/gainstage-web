@@ -98,12 +98,6 @@
   }
 }
 
-.textButtonDisabled {
-  color: var(--colorGrey300);
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
 .error {
   color: var(--colorFail);
   margin: 8px 0 0 0;
@@ -115,16 +109,41 @@
   grid-template-columns: 1fr;
   gap: 24px;
 
+  /* A long press on a tile starts dragging it instead of selecting text (iOS Safari) */
+  user-select: none;
+
   @media (--viewportMedium) {
     grid-template-columns: 1fr 1fr;
   }
 }
 
+/* Sortable needs a container, but the tiles are items of the grid around it */
+.sortableVideos {
+  display: contents;
+}
+
 .tile {
   position: relative;
   width: 100%;
+}
+
+.tileInner {
+  position: relative;
   overflow: hidden;
   border-radius: var(--borderRadiusMedium);
+}
+
+.grabbingCursor {
+  cursor: grabbing;
+
+  & .previewButton {
+    cursor: grabbing;
+  }
+}
+
+/* Other tiles don't react to the pointer while a video is dragged */
+.addVideoDragging {
+  pointer-events: none;
 }
 
 .addVideo {
@@ -245,45 +264,6 @@
     height: 28px;
     margin-left: 3px;
   }
-}
-
-/* Same look as the remove button on image tiles */
-.removeButton {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 33px;
-  height: 33px;
-  padding: 0;
-  border: none;
-  border-radius: var(--borderRadiusMedium);
-  background-color: rgba(0, 0, 0, 0.5);
-  color: var(--colorWhite);
-  cursor: pointer;
-
-  & svg {
-    width: 13px;
-    height: 13px;
-  }
-
-  @media (hover: hover) {
-    &:hover svg {
-      opacity: 0.5;
-    }
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-}
-
-.replaceLink {
-  display: inline-block;
-  margin-top: 12px;
 }
 
 .modalContainer {

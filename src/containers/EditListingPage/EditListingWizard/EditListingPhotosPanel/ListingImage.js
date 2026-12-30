@@ -14,6 +14,16 @@ import {
 // Import modules from this directory
 import css from './ListingImage.module.css';
 
+// Messages for screen readers. Other tiles than images (e.g. listing videos) can give their own.
+const IMAGE_MESSAGE_IDS = {
+  remove: 'EditListingPage.screenreader.removeImage',
+  drag: 'ListingImage.screenreader.dragToReorderImage',
+  moveUp: 'ListingImage.screenreader.moveImageUp',
+  moveUpDisabled: 'ListingImage.screenreader.moveImageUpDisabled',
+  moveDown: 'ListingImage.screenreader.moveImageDown',
+  moveDownDisabled: 'ListingImage.screenreader.moveImageDownDisabled',
+};
+
 // Cross shaped button on the top-right corner of the image thumbnail
 const RemoveImageButton = props => {
   const {
@@ -23,6 +33,7 @@ const RemoveImageButton = props => {
     buttonRef,
     currentPositionMessage,
     isChoosing,
+    messageIds,
   } = props;
   const intl = useIntl();
   const classes = classNames(
@@ -34,11 +45,12 @@ const RemoveImageButton = props => {
   );
   return (
     <button
+      type="button"
       className={classes}
       onClick={onClick}
       ref={buttonRef}
       aria-label={intl.formatMessage(
-        { id: 'EditListingPage.screenreader.removeImage' },
+        { id: messageIds.remove },
         { currentPosition: currentPositionMessage }
       )}
     >
@@ -70,6 +82,7 @@ const MoveImageButtons = props => {
     downButtonRef,
     currentPositionMessage,
     isChoosing,
+    messageIds,
   } = props;
   const intl = useIntl();
   return (
@@ -81,9 +94,9 @@ const MoveImageButtons = props => {
         aria-disabled={disableMoveUp}
         aria-label={
           disableMoveUp
-            ? intl.formatMessage({ id: 'ListingImage.screenreader.moveImageUpDisabled' })
+            ? intl.formatMessage({ id: messageIds.moveUpDisabled })
             : intl.formatMessage(
-                { id: 'ListingImage.screenreader.moveImageUp' },
+                { id: messageIds.moveUp },
                 { currentPosition: currentPositionMessage }
               )
         }
@@ -100,9 +113,9 @@ const MoveImageButtons = props => {
         aria-disabled={disableMoveDown}
         aria-label={
           disableMoveDown
-            ? intl.formatMessage({ id: 'ListingImage.screenreader.moveImageDownDisabled' })
+            ? intl.formatMessage({ id: messageIds.moveDownDisabled })
             : intl.formatMessage(
-                { id: 'ListingImage.screenreader.moveImageDown' },
+                { id: messageIds.moveDown },
                 { currentPosition: currentPositionMessage }
               )
         }
@@ -118,14 +131,14 @@ const MoveImageButtons = props => {
 
 // Drag handle shown by default
 const DragHandleButton = props => {
-  const { buttonRef, isChoosing } = props;
+  const { buttonRef, isChoosing, messageIds } = props;
   const intl = useIntl();
   return (
     <button
       type="button"
       ref={buttonRef}
       data-drag-handle
-      aria-label={intl.formatMessage({ id: 'ListingImage.screenreader.dragToReorderImage' })}
+      aria-label={intl.formatMessage({ id: messageIds.drag })}
       className={classNames(css.controlButton, css.controlButtonFirst, {
         [css.grabbingCursor]: isChoosing,
       })}
@@ -149,10 +162,10 @@ const DragHandleButton = props => {
   );
 };
 
-// Combined remove/re-order controls shown on top of an image thumbnail. Handles
+// Combined remove/re-order controls shown on top of an image (or video) thumbnail. Handles
 // adjusting buttons based on focus - drag handle for drag-and-drop and up/down
 // arrows for keyboard control.
-const ControlButtons = props => {
+export const TileControls = props => {
   const {
     onRemoveImage,
     onMoveUp,
@@ -164,9 +177,10 @@ const ControlButtons = props => {
     onFocusRequestHandled,
     currentPositionMessage,
     isChoosing,
-    moveImageButtons: MoveImageButtonsComponent,
-    dragHandleButton: DragHandleButtonComponent,
-    removeImageButton: RemoveImageButtonComponent,
+    messageIds = IMAGE_MESSAGE_IDS,
+    moveImageButtons: MoveImageButtonsComponent = MoveImageButtons,
+    dragHandleButton: DragHandleButtonComponent = DragHandleButton,
+    removeImageButton: RemoveImageButtonComponent = RemoveImageButton,
   } = props;
 
   // Whether focus is currently somewhere inside this image's control group
@@ -243,6 +257,7 @@ const ControlButtons = props => {
           onClick={handleRemoveClick}
           currentPositionMessage={currentPositionMessage}
           isChoosing={isChoosing}
+          messageIds={messageIds}
         />
       </div>
     );
@@ -260,15 +275,21 @@ const ControlButtons = props => {
           disableMoveDown={disableMoveDown}
           currentPositionMessage={currentPositionMessage}
           isChoosing={isChoosing}
+          messageIds={messageIds}
         />
       ) : (
-        <DragHandleButtonComponent buttonRef={handleButtonRef} isChoosing={isChoosing} />
+        <DragHandleButtonComponent
+          buttonRef={handleButtonRef}
+          isChoosing={isChoosing}
+          messageIds={messageIds}
+        />
       )}
       <RemoveImageButtonComponent
         buttonRef={removeButtonRef}
         onClick={handleRemoveClick}
         currentPositionMessage={currentPositionMessage}
         isChoosing={isChoosing}
+        messageIds={messageIds}
       />
     </div>
   );
@@ -316,7 +337,7 @@ const ListingImage = props => {
   const canReorder = onMoveUp && onMoveDown;
 
   const imageControls = (
-    <ControlButtons
+    <TileControls
       onRemoveImage={() => onRemoveImage(image.id)}
       onMoveUp={onMoveUp}
       onMoveDown={onMoveDown}
@@ -327,9 +348,6 @@ const ListingImage = props => {
       onFocusRequestHandled={onFocusRequestHandled}
       currentPositionMessage={currentPositionMessage}
       isChoosing={isChoosing}
-      moveImageButtons={MoveImageButtons}
-      dragHandleButton={DragHandleButton}
-      removeImageButton={RemoveImageButton}
     />
   );
 

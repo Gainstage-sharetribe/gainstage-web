@@ -1,20 +1,32 @@
 import {
   formatVideoDuration,
-  getListingVideo,
+  getListingVideos,
   getMuxAnimatedGifUrl,
   getMuxThumbnailUrl,
   parseVideoAspectRatio,
 } from './listingVideo';
 
 describe('listingVideo', () => {
-  it('getListingVideo()', () => {
+  it('getListingVideos()', () => {
+    const [v1, v2, v3, v4] = [1, 2, 3, 4].map(n => ({ assetId: `a${n}`, playbackId: `p${n}` }));
+    const videosOf = publicData => getListingVideos({ attributes: { publicData } });
+
+    expect(videosOf({ listingVideos: [v2, v1] })).toEqual([v2, v1]);
+    expect(videosOf({ listingVideos: [v1, { assetId: 'a5' }, null] })).toEqual([v1]);
+    expect(videosOf({ listingVideos: [v1, v2, v3, v4] })).toEqual([v1, v2, v3]);
+    expect(videosOf({})).toEqual([]);
+    expect(getListingVideos(null)).toEqual([]);
+  });
+
+  it('getListingVideos() reads listings saved with a single video', () => {
     const video = { assetId: 'a1', playbackId: 'p1' };
-    expect(getListingVideo({ attributes: { publicData: { video } } })).toEqual(video);
-    expect(getListingVideo({ attributes: { publicData: { video: { assetId: 'a1' } } } })).toEqual(
-      null
-    );
-    expect(getListingVideo({ attributes: { publicData: {} } })).toEqual(null);
-    expect(getListingVideo(null)).toEqual(null);
+    const videosOf = publicData => getListingVideos({ attributes: { publicData } });
+
+    expect(videosOf({ video })).toEqual([video]);
+    expect(videosOf({ video: { assetId: 'a1' } })).toEqual([]);
+    expect(videosOf({ video, listingVideos: [] })).toEqual([]);
+    // The YouTube listing field isn't a list of Mux videos
+    expect(videosOf({ videos: 'https://www.youtube.com/watch?v=abc' })).toEqual([]);
   });
 
   it('Mux image URLs', () => {

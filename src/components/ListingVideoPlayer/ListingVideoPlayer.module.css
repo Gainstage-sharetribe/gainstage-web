@@ -20,3 +20,18 @@
   --media-accent-color: var(--marketplaceColor);
   --media-border-radius: 0;
 }
+
+/* Cast and full screen buttons. They are in the top right corner when the player is narrow, and
+   the page can move them away from what it shows there (e.g. the heart on the listing page).
+   In the wide player they are part of the control bar, where top and right have no effect. */
+.player :global(.video-controls-secondary) {
+  top: calc(var(--media-spacing) * 2 + var(--videoCornerOffsetTop, 0px));
+  right: calc(var(--media-spacing) * 2 + var(--videoCornerOffsetRight, 0px));
+}
+
+/* Nothing of the page is over the player in full screen */
+.player:fullscreen,
+.player :fullscreen {
+  --videoCornerOffsetTop: 0px;
+  --videoCornerOffsetRight: 0px;
+}

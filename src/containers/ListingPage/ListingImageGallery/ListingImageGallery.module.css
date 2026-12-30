@@ -175,13 +175,6 @@
   }
 }
 
-/* Keep the gallery controls off the video player's control bar */
-.videoPlaying .navLeft,
-.videoPlaying .navRight {
-  height: calc(100% - 64px);
-  top: 0;
-}
-
 .navLeft,
 .navRight {
   position: absolute;
@@ -205,6 +198,14 @@
   }
 }
 
+/* On videos only the arrows themselves are pressable: the player has its own buttons along the
+   edges, and the gallery's buttons must not cover them. */
+.videoSlideActive .navLeft,
+.videoSlideActive .navRight {
+  top: calc(50% - 30px);
+  height: 60px;
+}
+
 .navLeft {
   left: 0;
 
@@ -222,20 +223,16 @@
 }
 
 .navArrowWrapper {
-  display: none;
+  /* center content */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
   width: 40px;
   height: 40px;
   border-radius: 50%;
 
   background-color: rgba(255, 255, 255, 0.5);
-
-  @media (--viewportLarge) {
-    /* center content */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
 }
 
 .openFullscreen {

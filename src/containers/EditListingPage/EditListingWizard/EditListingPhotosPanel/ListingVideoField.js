@@ -1,134 +1,51 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Field } from 'react-final-form';
 import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
-import {
-  createListingVideoUpload,
-  deleteListingVideo,
-  getListingVideoUploadStatus,
-} from '../../../../util/api';
-import {
-  MAX_LISTING_VIDEO_FILE_SIZE,
-  formatVideoDuration,
-  getMuxAnimatedGifUrl,
-} from '../../../../util/listingVideo';
+import { MAX_LISTING_VIDEOS } from '../../../../util/listingVideo';
 import { AspectRatioWrapper, IconSpinner, Modal } from '../../../../components';
 import ListingVideoPlayer from '../../../../components/ListingVideoPlayer/ListingVideoPlayer';
 
+import ListingVideoTile from './ListingVideoTile';
+import SortableTiles from './SortableTiles';
+import {
+  PHASE_UPLOADING,
+  deleteVideoQuietly,
+  useListingVideoUpload,
+} from './useListingVideoUpload';
 import css from './ListingVideoField.module.css';
 
 const ACCEPT_VIDEOS = 'video/*';
-const POLL_INTERVAL_MS = 2000;
-// Stop waiting for Mux to process the video after this
-const MAX_PROCESSING_TIME_MS = 15 * 60 * 1000;
+const NO_VIDEOS = [];
 
-const PHASE_IDLE = 'idle';
-const PHASE_UPLOADING = 'uploading';
-const PHASE_PROCESSING = 'processing';
-
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-// Delete a video from Mux. Failures only leave an unused video to Mux.
-const deleteVideoQuietly = (assetId, listingId) => {
-  if (assetId) {
-    deleteListingVideo({ assetId, listingId }).catch(() => null);
-  }
-};
-
-const PlayIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
-  </svg>
-);
-
-const RemoveIcon = () => (
-  <svg viewBox="0 0 10 10" aria-hidden="true" focusable="false">
-    <path
-      d="M1 1l8 8M9 1L1 9"
-      stroke="currentColor"
-      strokeWidth="1.2"
-      strokeLinecap="round"
-      fill="none"
-    />
-  </svg>
-);
-
-// Video tile: same size as the listing image tiles. Animated GIF of the video,
-// with a spinner until the GIF has loaded. Pressing it opens the video in a modal.
-const VideoPreview = props => {
-  const { video, disabled, aspectWidth, aspectHeight, onPlay, onRemove } = props;
-  const intl = useIntl();
-  const [gifLoaded, setGifLoaded] = useState(false);
-  const imgRef = useRef(null);
-  const duration = formatVideoDuration(video.duration);
-
-  // A cached GIF can finish loading before React attaches onLoad
-  useEffect(() => {
-    setGifLoaded(!!imgRef.current?.complete && imgRef.current.naturalWidth > 0);
-  }, [video.playbackId]);
-
-  return (
-    <div className={css.tile}>
-      <AspectRatioWrapper width={aspectWidth} height={aspectHeight}>
-        <button
-          type="button"
-          className={css.previewButton}
-          onClick={onPlay}
-          aria-label={intl.formatMessage({ id: 'ListingVideoField.playVideo' })}
-        >
-          <img
-            ref={imgRef}
-            className={classNames(css.previewGif, { [css.previewGifLoaded]: gifLoaded })}
-            src={getMuxAnimatedGifUrl(video.playbackId, { width: 640 })}
-            alt={intl.formatMessage({ id: 'ListingVideoField.previewAlt' })}
-            decoding="async"
-            onLoad={() => setGifLoaded(true)}
-            onError={() => setGifLoaded(true)}
-          />
-          {gifLoaded ? null : (
-            <span className={css.tileLoading}>
-              <IconSpinner />
-            </span>
-          )}
-          <span className={css.playBadge}>
-            <PlayIcon />
-          </span>
-          {duration ? <span className={css.duration}>{duration}</span> : null}
-        </button>
-        <button
-          type="button"
-          className={css.removeButton}
-          onClick={onRemove}
-          disabled={disabled}
-          aria-label={intl.formatMessage({ id: 'ListingVideoField.remove' })}
-        >
-          <RemoveIcon />
-        </button>
-      </AspectRatioWrapper>
-    </div>
-  );
+// The same videos in the same order
+const haveSameVideos = (a, b) => {
+  const [idsA, idsB] = [a, b].map(videos => (videos || NO_VIDEOS).map(v => v.assetId).join(','));
+  return idsA === idsB;
 };
 
 const VideoModal = props => {
-  const { video, isOpen, onClose, onManageDisableScrolling } = props;
+  const { video, onClose, onManageDisableScrolling } = props;
   const intl = useIntl();
   return (
     <Modal
       id="ListingVideoField.videoModal"
-      isOpen={isOpen}
+      isOpen={!!video}
       onClose={onClose}
       onManageDisableScrolling={onManageDisableScrolling}
       containerClassName={css.modalContainer}
       usePortal
     >
-      {isOpen && video ? (
+      {video ? (
         <div className={css.modalPlayerWrapper}>
           <ListingVideoPlayer
             video={video}
-            posterAlt={intl.formatMessage({ id: 'ListingVideoField.previewAlt' })}
+            posterAlt={intl.formatMessage({ id: 'ListingVideoField.playerAlt' })}
             sizes="(max-width: 767px) 100vw, 832px"
             autoStart
+            // Users' previews of their own videos aren't views
+            isTracked={false}
           />
         </div>
       ) : null}
@@ -136,179 +53,141 @@ const VideoModal = props => {
   );
 };
 
+const UploadStatusTile = props => {
+  const { isUploading, progress, onCancel, aspectWidth, aspectHeight } = props;
+  const intl = useIntl();
+  return (
+    <div className={css.tile}>
+      <AspectRatioWrapper width={aspectWidth} height={aspectHeight}>
+        <div className={css.statusTile} role="status">
+          <IconSpinner />
+          <span className={css.statusText}>
+            {isUploading ? (
+              <FormattedMessage id="ListingVideoField.uploading" values={{ progress }} />
+            ) : (
+              <FormattedMessage id="ListingVideoField.processing" />
+            )}
+          </span>
+          <progress
+            className={css.progress}
+            max={100}
+            {...(isUploading ? { value: progress } : {})}
+            aria-label={intl.formatMessage({ id: 'ListingVideoField.progressLabel' })}
+          />
+          <button type="button" className={css.textButton} onClick={onCancel}>
+            <FormattedMessage id="ListingVideoField.cancel" />
+          </button>
+        </div>
+      </AspectRatioWrapper>
+    </div>
+  );
+};
+
+const AddVideoTile = props => {
+  const { inputId, disabled, isDragging, aspectWidth, aspectHeight } = props;
+  return (
+    <div className={classNames(css.tile, { [css.addVideoDragging]: isDragging })}>
+      <AspectRatioWrapper width={aspectWidth} height={aspectHeight}>
+        <label
+          htmlFor={inputId}
+          className={classNames(css.addVideo, { [css.addVideoDisabled]: disabled })}
+          aria-disabled={disabled}
+        >
+          <span className={css.addVideoText}>
+            <FormattedMessage id="ListingVideoField.chooseVideo" />
+          </span>
+          <span className={css.videoTypes}>
+            <FormattedMessage id="ListingVideoField.videoTypes" />
+          </span>
+        </label>
+      </AspectRatioWrapper>
+    </div>
+  );
+};
+
 const ListingVideoFieldComponent = props => {
   const {
     input,
     listingId,
-    savedAssetId,
+    savedAssetIds = NO_VIDEOS,
     disabled,
     onBusyChange,
     aspectWidth = 1,
     aspectHeight = 1,
     onManageDisableScrolling = () => {},
   } = props;
-  const intl = useIntl();
-  const [phase, setPhase] = useState(PHASE_IDLE);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [errorId, setErrorId] = useState(null);
+  const videos = input.value || NO_VIDEOS;
+  const [playingAssetId, setPlayingAssetId] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isChoosing, setIsChoosing] = useState(false);
+  // The video and direction that should get the focus back after an arrow button moved the video
+  const [focusRequest, setFocusRequest] = useState(null);
+  const clearFocusRequest = useCallback(() => setFocusRequest(null), []);
 
-  // Each upload gets an id. Results of canceled uploads are ignored.
-  const uploadIdRef = useRef(0);
-  const upchunkRef = useRef(null);
-  // Asset of the ongoing upload, so that it can be deleted if the upload is canceled.
-  const pendingAssetIdRef = useRef(null);
-  // Latest field value for the upload callbacks (they finish after later renders)
-  const valueRef = useRef(input.value);
+  // Latest videos for the upload (it finishes after later renders)
+  const videosRef = useRef(videos);
   useEffect(() => {
-    valueRef.current = input.value;
-  }, [input.value]);
+    videosRef.current = videos;
+  }, [videos]);
 
-  const isBusy = phase === PHASE_UPLOADING || phase === PHASE_PROCESSING;
-
-  useEffect(() => {
-    onBusyChange(isBusy);
-  }, [isBusy, onBusyChange]);
-
-  // Stop the upload if the form is closed
-  useEffect(
-    () => () => {
-      uploadIdRef.current += 1;
-      upchunkRef.current?.abort();
-      deleteVideoQuietly(pendingAssetIdRef.current, listingId);
-      onBusyChange(false);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount only
-    []
-  );
-
-  // Change the field value. Videos uploaded in this form, that are not saved to the listing,
-  // are deleted from Mux right away when they are removed or replaced.
-  const setVideo = video => {
-    const previous = valueRef.current;
-    if (previous?.assetId && previous.assetId !== savedAssetId) {
-      deleteVideoQuietly(previous.assetId, listingId);
-    }
-    input.onChange(video || null);
+  const setVideos = newVideos => {
+    videosRef.current = newVideos;
+    input.onChange(newVideos);
   };
 
-  const resetUpload = () => {
-    upchunkRef.current = null;
-    pendingAssetIdRef.current = null;
-    setPhase(PHASE_IDLE);
-    setProgress(0);
-  };
-
-  const waitUntilReady = async (uploadId, mineId) => {
-    const startedAt = Date.now();
-    while (uploadIdRef.current === mineId) {
-      const status = await getListingVideoUploadStatus(uploadId);
-      if (uploadIdRef.current !== mineId) {
-        // Canceled while waiting
-        deleteVideoQuietly(status?.assetId, listingId);
-        return null;
-      }
-      pendingAssetIdRef.current = status?.assetId || null;
-      if (status?.status === 'ready') {
-        return status;
-      }
-      if (status?.status === 'errored') {
-        throw new Error(status.message || 'Video processing failed');
-      }
-      if (status?.status === 'processing') {
-        setPhase(PHASE_PROCESSING);
-      }
-      if (Date.now() - startedAt > MAX_PROCESSING_TIME_MS) {
-        throw new Error('Video processing timed out');
-      }
-      await wait(POLL_INTERVAL_MS);
-    }
-    return null;
-  };
-
-  const uploadFile = async file => {
-    const mineId = uploadIdRef.current + 1;
-    uploadIdRef.current = mineId;
-    setErrorId(null);
-    setProgress(0);
-    setPhase(PHASE_UPLOADING);
-
-    try {
-      const [{ uploadId, uploadUrl }, { UpChunk }] = await Promise.all([
-        createListingVideoUpload({ listingId }),
-        import(/* webpackChunkName: "upchunk" */ '@mux/upchunk'),
-      ]);
-      if (uploadIdRef.current !== mineId) {
-        return;
-      }
-
-      await new Promise((resolve, reject) => {
-        const upchunk = UpChunk.createUpload({ endpoint: uploadUrl, file, dynamicChunkSize: true });
-        upchunkRef.current = upchunk;
-        upchunk.on('progress', e => {
-          if (uploadIdRef.current === mineId) {
-            setProgress(Math.floor(e.detail || 0));
-          }
-        });
-        upchunk.on('success', () => resolve());
-        upchunk.on('error', e => reject(new Error(e.detail?.message || 'Upload failed')));
-      });
-      if (uploadIdRef.current !== mineId) {
-        return;
-      }
-
-      setPhase(PHASE_PROCESSING);
-      const ready = await waitUntilReady(uploadId, mineId);
-      if (!ready) {
-        return;
-      }
-      const { assetId, playbackId, aspectRatio, duration } = ready;
-      pendingAssetIdRef.current = null;
-      setVideo({ assetId, playbackId, aspectRatio, duration });
-      resetUpload();
-    } catch (e) {
-      if (uploadIdRef.current === mineId) {
-        deleteVideoQuietly(pendingAssetIdRef.current, listingId);
-        resetUpload();
-        setErrorId('ListingVideoField.uploadFailed');
-      }
-    }
-  };
+  const upload = useListingVideoUpload({
+    listingId,
+    onBusyChange,
+    onUploaded: video => setVideos([...videosRef.current, video]),
+  });
+  const { isBusy, errorId } = upload;
 
   const onFileChange = e => {
     const file = e.target.files?.[0];
     // Allow choosing the same file again
     e.target.value = '';
-    if (!file) {
-      return;
+    if (file) {
+      upload.uploadFile(file);
     }
-    if (!file.type?.startsWith('video/')) {
-      setErrorId('ListingVideoField.notAVideo');
-      return;
-    }
-    if (file.size > MAX_LISTING_VIDEO_FILE_SIZE) {
-      setErrorId('ListingVideoField.fileTooBig');
-      return;
-    }
-    uploadFile(file);
   };
 
-  const onCancel = () => {
-    uploadIdRef.current += 1;
-    upchunkRef.current?.abort();
-    deleteVideoQuietly(pendingAssetIdRef.current, listingId);
-    resetUpload();
+  // Videos uploaded in this form, that are not saved to the listing, are deleted from Mux right
+  // away. Saved ones are deleted once the listing is saved without them (EditListingPhotosPanel).
+  const onRemove = ({ assetId }) => {
+    upload.clearError();
+    if (!savedAssetIds.includes(assetId)) {
+      deleteVideoQuietly(assetId, listingId);
+    }
+    setVideos(videos.filter(v => v.assetId !== assetId));
   };
 
-  const onRemove = () => {
-    setErrorId(null);
-    setIsModalOpen(false);
-    setVideo(null);
+  const moveVideo = (fromIndex, toIndex) => {
+    const isInRange = toIndex >= 0 && toIndex < videos.length;
+    if (isInRange) {
+      const reordered = [...videos];
+      reordered.splice(toIndex, 0, ...reordered.splice(fromIndex, 1));
+      setVideos(reordered);
+    }
+    return isInRange;
   };
+
+  const onMoveWithArrow = (fromIndex, toIndex) => {
+    const { assetId } = videos[fromIndex];
+    if (moveVideo(fromIndex, toIndex)) {
+      setFocusRequest({ assetId, direction: toIndex < fromIndex ? 'up' : 'down' });
+    }
+  };
+
+  const sortableContainerRef = useRef(null);
+  // Sortable is created once: it calls the latest move function through this
+  const moveVideoRef = useRef(moveVideo);
+  useEffect(() => {
+    moveVideoRef.current = moveVideo;
+  });
 
   const inputId = `${input.name}-file`;
-  const video = input.value?.playbackId ? input.value : null;
-  const fileInputDisabled = disabled || isBusy;
+  const canAddVideo = !isBusy && videos.length < MAX_LISTING_VIDEOS;
+  const tileSize = { aspectWidth, aspectHeight };
 
   return (
     <div className={css.root}>
@@ -317,7 +196,10 @@ const ListingVideoFieldComponent = props => {
           <FormattedMessage id="ListingVideoField.title" />
         </span>
         <span className={css.optional}>
-          <FormattedMessage id="ListingVideoField.optional" />
+          <FormattedMessage
+            id="ListingVideoField.optional"
+            values={{ maxVideos: MAX_LISTING_VIDEOS }}
+          />
         </span>
       </div>
 
@@ -327,80 +209,60 @@ const ListingVideoFieldComponent = props => {
         accept={ACCEPT_VIDEOS}
         className={css.fileInput}
         onChange={onFileChange}
-        disabled={fileInputDisabled}
+        disabled={disabled || !canAddVideo}
       />
 
-      <div className={css.tiles}>
+      <div className={classNames(css.tiles, { [css.grabbingCursor]: isChoosing })}>
+        <div className={css.sortableVideos} ref={sortableContainerRef}>
+          {videos.map((video, index) => (
+            <ListingVideoTile
+              key={video.assetId}
+              video={video}
+              index={index}
+              count={videos.length}
+              disabled={disabled}
+              isChoosing={isChoosing}
+              pendingFocusDirection={
+                focusRequest?.assetId === video.assetId ? focusRequest.direction : null
+              }
+              onFocusRequestHandled={clearFocusRequest}
+              onPlay={() => setPlayingAssetId(video.assetId)}
+              onRemove={() => onRemove(video)}
+              onMove={onMoveWithArrow}
+              {...tileSize}
+            />
+          ))}
+        </div>
+
         {isBusy ? (
-          <div className={css.tile}>
-            <AspectRatioWrapper width={aspectWidth} height={aspectHeight}>
-              <div className={css.statusTile} role="status">
-                <IconSpinner />
-                <span className={css.statusText}>
-                  {phase === PHASE_UPLOADING ? (
-                    <FormattedMessage id="ListingVideoField.uploading" values={{ progress }} />
-                  ) : (
-                    <FormattedMessage id="ListingVideoField.processing" />
-                  )}
-                </span>
-                <progress
-                  className={css.progress}
-                  max={100}
-                  {...(phase === PHASE_UPLOADING ? { value: progress } : {})}
-                  aria-label={intl.formatMessage({ id: 'ListingVideoField.progressLabel' })}
-                />
-                <button type="button" className={css.textButton} onClick={onCancel}>
-                  <FormattedMessage id="ListingVideoField.cancel" />
-                </button>
-              </div>
-            </AspectRatioWrapper>
-          </div>
-        ) : video ? (
-          <VideoPreview
-            video={video}
-            disabled={disabled}
-            aspectWidth={aspectWidth}
-            aspectHeight={aspectHeight}
-            onPlay={() => setIsModalOpen(true)}
-            onRemove={onRemove}
+          <UploadStatusTile
+            isUploading={upload.phase === PHASE_UPLOADING}
+            progress={upload.progress}
+            onCancel={upload.cancelUpload}
+            {...tileSize}
           />
-        ) : (
-          <div className={css.tile}>
-            <AspectRatioWrapper width={aspectWidth} height={aspectHeight}>
-              <label
-                htmlFor={inputId}
-                className={classNames(css.addVideo, {
-                  [css.addVideoDisabled]: disabled,
-                })}
-                aria-disabled={fileInputDisabled}
-              >
-                <span className={css.addVideoText}>
-                  <FormattedMessage id="ListingVideoField.chooseVideo" />
-                </span>
-                <span className={css.videoTypes}>
-                  <FormattedMessage id="ListingVideoField.videoTypes" />
-                </span>
-              </label>
-            </AspectRatioWrapper>
-          </div>
-        )}
+        ) : canAddVideo ? (
+          <AddVideoTile
+            inputId={inputId}
+            disabled={disabled}
+            isDragging={isDragging}
+            {...tileSize}
+          />
+        ) : null}
       </div>
 
-      {video && !isBusy ? (
-        <label
-          htmlFor={inputId}
-          className={classNames(css.textButton, css.replaceLink, {
-            [css.textButtonDisabled]: disabled,
-          })}
-        >
-          <FormattedMessage id="ListingVideoField.replace" />
-        </label>
+      {videos.length > 1 ? (
+        <SortableTiles
+          containerRef={sortableContainerRef}
+          moveRef={moveVideoRef}
+          onDragStateChange={setIsDragging}
+          onChooseStateChange={setIsChoosing}
+        />
       ) : null}
 
       <VideoModal
-        video={video}
-        isOpen={isModalOpen && !!video}
-        onClose={() => setIsModalOpen(false)}
+        video={videos.find(v => v.assetId === playingAssetId)}
+        onClose={() => setPlayingAssetId(null)}
         onManageDisableScrolling={onManageDisableScrolling}
       />
 
@@ -414,14 +276,15 @@ const ListingVideoFieldComponent = props => {
 };
 
 /**
- * One optional listing video. The file is uploaded straight to Mux and the field value
- * becomes { assetId, playbackId, aspectRatio, duration } once Mux has processed it.
+ * Optional listing videos, in the order they are shown on the listing page. The files are uploaded
+ * straight to Mux, one at a time. The field value is a list of
+ * { assetId, playbackId, aspectRatio, duration }.
  *
  * @component
  * @param {Object} props
  * @param {string} props.name field name
  * @param {string} props.listingId uuid of the listing (the user's own)
- * @param {string} [props.savedAssetId] Mux asset id of the video saved to the listing
+ * @param {Array<string>} [props.savedAssetIds] Mux asset ids of the videos saved to the listing
  * @param {boolean} [props.disabled]
  * @param {Function} props.onBusyChange called with true while a video is uploading or processing
  * @param {number} [props.aspectWidth] listing image aspect width (tile size)
@@ -432,7 +295,7 @@ const ListingVideoFieldComponent = props => {
 const ListingVideoField = props => {
   const { name, ...rest } = props;
   return (
-    <Field name={name}>
+    <Field name={name} isEqual={haveSameVideos}>
       {fieldProps => <ListingVideoFieldComponent input={fieldProps.input} {...rest} />}
     </Field>
   );

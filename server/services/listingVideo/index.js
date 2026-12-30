@@ -1,10 +1,11 @@
 /**
- * Listing video: one video per listing, hosted on Mux.
+ * Listing videos, hosted on Mux. Each video of a listing goes through this flow on its own.
  *
  * Flow:
  * 1. createUpload: the server creates a Mux direct upload. The browser uploads the file to Mux.
  * 2. getUploadStatus: the browser polls until the asset is ready and gets its playback id.
- * 3. The listing is saved with publicData.video = { assetId, playbackId, aspectRatio, duration }.
+ * 3. The listing is saved with { assetId, playbackId, aspectRatio, duration } in
+ *    publicData.listingVideos (see src/util/listingVideo.js).
  * 4. deleteVideo: removed or replaced videos are deleted from Mux.
  *
  * Videos are public: the playback id is enough to watch them, no signed URLs.

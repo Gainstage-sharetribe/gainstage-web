@@ -140,7 +140,7 @@ export const WithVideo = {
   props: {
     images: [imageLandscape, imagePortrait, imageSquare],
     imageVariants,
-    video: demoVideo,
+    videos: [demoVideo],
     title: 'Example listing',
   },
   group: 'images',

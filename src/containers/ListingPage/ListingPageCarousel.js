@@ -223,6 +223,11 @@ export const ListingPageComponent = props => {
       <FavoriteButton listingId={listingId.uuid} listingTitle={title} variant="icon" />
     );
 
+  // Authors watching the videos of their own listing don't count as views. While a logged-in
+  // user is still loading, we don't know yet if the listing is theirs.
+  const isLoadingCurrentUser = isAuthenticated && !currentUser;
+  const trackVideoViews = !isOwnListing && !isLoadingCurrentUser;
+
   return (
     <Page
       title={schemaTitle}
@@ -270,6 +275,7 @@ export const ListingPageComponent = props => {
                 aspectWidth={config.layout.listingImage.aspectWidth}
                 aspectHeight={config.layout.listingImage.aspectHeight}
                 favoriteButton={favoriteButton}
+                trackVideoViews={trackVideoViews}
               />
             )}
             {mounted && !isOwnListing && !showListingImage ? (

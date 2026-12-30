@@ -6,6 +6,7 @@ import { FormattedMessage } from '../../../../util/reactIntl';
 import { LISTING_STATE_DRAFT } from '../../../../util/types';
 import { getListingImageMaxCount } from '../../../../util/configHelpers';
 import { deleteListingVideo } from '../../../../util/api';
+import { getListingVideos } from '../../../../util/listingVideo';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
@@ -16,44 +17,49 @@ import css from './EditListingPhotosPanel.module.css';
 
 const getInitialValues = params => {
   const { images = [], listing } = params;
-  const video = listing?.attributes?.publicData?.video || null;
-  return { images, video };
+  return { images, videos: getListingVideos(listing) };
 };
 
-// Listing video (Mux): { assetId, playbackId, aspectRatio, duration } or null
-const getVideoValue = video =>
-  video?.assetId && video?.playbackId
-    ? {
-        assetId: video.assetId,
-        playbackId: video.playbackId,
-        aspectRatio: video.aspectRatio || null,
-        duration: typeof video.duration === 'number' ? video.duration : null,
-      }
-    : null;
+// Listing videos (Mux): [{ assetId, playbackId, aspectRatio, duration }]
+const getVideosValue = videos =>
+  (videos || [])
+    .filter(video => video?.assetId && video?.playbackId)
+    .map(({ assetId, playbackId, aspectRatio, duration }) => ({
+      assetId,
+      playbackId,
+      aspectRatio: aspectRatio || null,
+      duration: typeof duration === 'number' ? duration : null,
+    }));
+
+const getAssetIds = videos => videos.map(video => video.assetId).filter(Boolean);
 
 // Delete videos that the listing no longer uses from Mux, once the listing is saved without them.
 const useDeleteUnusedVideos = listing => {
   const pendingRef = useRef(null);
   const listingId = listing?.id?.uuid;
   const publicData = listing?.attributes?.publicData;
-  const savedAssetId = publicData?.video?.assetId || null;
+  const savedAssetIds = getAssetIds(getListingVideos(listing)).join(',');
 
   useEffect(() => {
     const pending = pendingRef.current;
     if (!pending || !publicData || pending.listingId !== listingId) {
       return;
     }
-    if (savedAssetId === pending.newAssetId) {
+    if (savedAssetIds === pending.newAssetIds) {
       pendingRef.current = null;
       pending.unusedAssetIds.forEach(id =>
         deleteListingVideo({ assetId: id, listingId }).catch(() => null)
       );
     }
-  }, [listingId, publicData, savedAssetId]);
+  }, [listingId, publicData, savedAssetIds]);
 
-  return (assetIds, newAssetId) => {
-    const unusedAssetIds = [...new Set(assetIds.filter(id => id && id !== newAssetId))];
-    pendingRef.current = unusedAssetIds.length ? { listingId, unusedAssetIds, newAssetId } : null;
+  return newAssetIds => {
+    const unusedAssetIds = getAssetIds(getListingVideos(listing)).filter(
+      id => !newAssetIds.includes(id)
+    );
+    pendingRef.current = unusedAssetIds.length
+      ? { listingId, unusedAssetIds, newAssetIds: newAssetIds.join(',') }
+      : null;
   };
 };
 
@@ -102,7 +108,7 @@ const EditListingPhotosPanel = props => {
     onManageDisableScrolling,
   } = props;
 
-  const savedVideoAssetId = listing?.attributes?.publicData?.video?.assetId || null;
+  const savedVideoAssetIds = getAssetIds(getListingVideos(listing));
   const setVideosToDeleteAfterSave = useDeleteUnusedVideos(listing);
 
   const rootClass = rootClassName || css.root;
@@ -144,12 +150,13 @@ const EditListingPhotosPanel = props => {
         initialValues={getInitialValues(props)}
         onImageUpload={onImageUpload}
         onSubmit={values => {
-          const { addImage, video, ...updateValues } = values;
-          const videoValue = getVideoValue(video);
-          setVideosToDeleteAfterSave([savedVideoAssetId], videoValue?.assetId || null);
+          const { addImage, videos, ...updateValues } = values;
+          const listingVideos = getVideosValue(videos);
+          setVideosToDeleteAfterSave(getAssetIds(listingVideos));
           onSubmit({
             ...updateValues,
-            publicData: { video: videoValue },
+            // video: the single video of older listings (see util/listingVideo.js)
+            publicData: { listingVideos: listingVideos.length ? listingVideos : null, video: null },
           });
         }}
         onRemoveImage={onRemoveImage}
@@ -162,7 +169,7 @@ const EditListingPhotosPanel = props => {
         filesTabParams={filesTabParams}
         filesRequired={filesRequired}
         listingId={listing?.id?.uuid}
-        savedVideoAssetId={savedVideoAssetId}
+        savedVideoAssetIds={savedVideoAssetIds}
         onManageDisableScrolling={onManageDisableScrolling}
       />
     </main>

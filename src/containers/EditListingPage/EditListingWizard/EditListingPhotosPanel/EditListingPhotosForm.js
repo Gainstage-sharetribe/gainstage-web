@@ -5,7 +5,6 @@ import arrayMutators from 'final-form-arrays';
 import { FieldArray } from 'react-final-form-arrays';
 import isEqual from 'lodash/isEqual';
 import classNames from 'classnames';
-import loadable from '@loadable/component';
 
 // Import configs and util modules
 import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
@@ -20,57 +19,10 @@ import { Button, Form, AspectRatioWrapper, NamedLink } from '../../../../compone
 // Import modules from this directory
 import ListingImage from './ListingImage';
 import ListingVideoField from './ListingVideoField';
+import SortableTiles from './SortableTiles';
 import css from './EditListingPhotosForm.module.css';
 
 const ACCEPT_IMAGES = 'image/*';
-
-// Split out of the main bundle - only fetched once this form actually mounts.
-const Sortable = loadable.lib(() => import(/* webpackChunkName: "sortablejs" */ 'sortablejs'));
-
-// Attaches SortableJS to the FieldArray's container and reorders the images
-// FieldArray via moveImageRef.current() on drag end
-const SortableController = props => {
-  const {
-    sortableModule,
-    containerRef,
-    moveImageRef,
-    onDragStateChange,
-    onChooseStateChange,
-  } = props;
-  const { default: SortableLib } = sortableModule;
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) {
-      return undefined;
-    }
-    const sortable = SortableLib.create(container, {
-      animation: 150,
-      delay: 150,
-      forceFallback: true,
-      handle: '[data-drag-handle]',
-      ghostClass: css.sortableGhost,
-      chosenClass: css.sortableChosen,
-      dragClass: css.sortableDrag,
-      delayOnTouchOnly: true,
-      onChoose: () => onChooseStateChange(true),
-      onUnchoose: () => onChooseStateChange(false),
-      onStart: () => onDragStateChange(true),
-      onEnd: event => {
-        onDragStateChange(false);
-        const { oldIndex, newIndex } = event;
-        if (oldIndex !== newIndex) {
-          moveImageRef.current(oldIndex, newIndex);
-        }
-      },
-    });
-    return () => {
-      sortable.destroy();
-    };
-  }, [SortableLib, containerRef, moveImageRef, onDragStateChange, onChooseStateChange]);
-
-  return null;
-};
 
 const ImageUploadError = props => {
   return props.uploadOverLimit ? (
@@ -233,7 +185,7 @@ const FieldListingImage = props => {
 export const EditListingPhotosForm = props => {
   const [state, setState] = useState({ imageUploadRequested: false });
   const [submittedImages, setSubmittedImages] = useState([]);
-  const [submittedVideoAssetId, setSubmittedVideoAssetId] = useState(null);
+  const [submittedVideoIds, setSubmittedVideoIds] = useState([]);
   // True while a listing video is uploading or being processed by Mux
   const [videoBusy, setVideoBusy] = useState(false);
 
@@ -336,7 +288,7 @@ export const EditListingPhotosForm = props => {
           filesTabParams,
           filesRequired,
           listingId,
-          savedVideoAssetId,
+          savedVideoAssetIds,
           onManageDisableScrolling,
         } = formRenderProps;
 
@@ -358,9 +310,9 @@ export const EditListingPhotosForm = props => {
         const imageIdsFromPreviousSubmit = arrayOfImgIds(submittedImages);
         const imageArrayHasSameImages = isEqual(imageIdsFromProps, imageIdsFromPreviousSubmit);
         const submittedOnce = submittedImages.length > 0;
-        const videoAssetId = values.video?.assetId || null;
+        const videoIds = (values.videos || []).map(video => video.assetId);
         const pristineSinceLastSubmit =
-          submittedOnce && imageArrayHasSameImages && videoAssetId === submittedVideoAssetId;
+          submittedOnce && imageArrayHasSameImages && isEqual(videoIds, submittedVideoIds);
 
         const submitReady = (updated && pristineSinceLastSubmit) || ready;
         const submitInProgress = updateInProgress;
@@ -381,7 +333,7 @@ export const EditListingPhotosForm = props => {
             className={classes}
             onSubmit={e => {
               setSubmittedImages(images);
-              setSubmittedVideoAssetId(videoAssetId);
+              setSubmittedVideoIds(videoIds);
               handleSubmit(e);
             }}
           >
@@ -455,17 +407,12 @@ export const EditListingPhotosForm = props => {
               </FieldArray>
 
               {images.length > 1 ? (
-                <Sortable>
-                  {sortableModule => (
-                    <SortableController
-                      sortableModule={sortableModule}
-                      containerRef={sortableContainerRef}
-                      moveImageRef={moveImageRef}
-                      onDragStateChange={setIsDragging}
-                      onChooseStateChange={setIsChoosing}
-                    />
-                  )}
-                </Sortable>
+                <SortableTiles
+                  containerRef={sortableContainerRef}
+                  moveRef={moveImageRef}
+                  onDragStateChange={setIsDragging}
+                  onChooseStateChange={setIsChoosing}
+                />
               ) : null}
 
               {isAtOrOverImageLimit ? null : (
@@ -507,9 +454,9 @@ export const EditListingPhotosForm = props => {
             </p>
 
             <ListingVideoField
-              name="video"
+              name="videos"
               listingId={listingId}
-              savedAssetId={savedVideoAssetId}
+              savedAssetIds={savedVideoAssetIds}
               disabled={disabled || submitInProgress}
               onBusyChange={setVideoBusy}
               aspectWidth={aspectWidth}
